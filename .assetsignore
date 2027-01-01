@@ -1,0 +1,25 @@
+# Git & repository metadata
+.git
+.git/**
+.gitignore
+.gitattributes
+.assetsignore
+
+# Cloudflare & local tooling config
+wrangler.jsonc
+wrangler.json
+wrangler.toml
+.wrangler
+.wrangler/**
+node_modules
+**/node_modules
+
+# Docs & editor / OS junk
+README.md
+.vscode
+.idea
+.DS_Store
+**/.DS_Store
+Thumbs.db
+desktop.ini
+*.log

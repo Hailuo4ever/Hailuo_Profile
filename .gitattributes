@@ -1,7 +1,7 @@
-# Enforce consistent LF line endings for web assets and Cloudflare Pages config
+# Enforce consistent LF line endings for web assets and Cloudflare config
 * text=auto eol=lf
 
-# Explicitly treat media and font files as binary (do not use Git LFS: Cloudflare Pages does not resolve LFS pointers)
+# Explicitly treat media and font files as binary (do not use Git LFS: Workers Builds does not resolve LFS pointers)
 *.mp4 binary
 *.webp binary
 *.woff2 binary

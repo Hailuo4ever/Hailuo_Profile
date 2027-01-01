@@ -11,7 +11,7 @@
   - **Blog**：点击后播放 P3R 赛璐璐海浪飞溅 + 斜切绯红尖楔 Cut-In 动画（停留约 1.5s），随后跳转至 `https://blog.hailuo4ever.com`。
   - **Projects**：1:1 复刻 `p3re.jp/en/` S.E.E.S. 横向画廊（临界阻尼弹簧 `rAF` 滚轮切卡、键盘 `← / →` 导航）+ 杂志风项目详情浮层，点击前往 GitHub 时播放独立的**棱镜碎裂 & 菱形晶格**转场动画。
   - **Link**：同源 S.E.E.S. 平台卡片画廊，内置多平台矢量图标，点击直接播放 **Social Link 阿尔卡纳蓝晶面板**转场动画并跳转（含 `mailto:` 自动复位）。
-- **生产细节完备**：支持 `#projects` / `#link` Hash 路由与浏览器返回键、`pageshow`（bfcache）状态复位、`Ctrl / Cmd / 中键` 原生新标签打开、`prefers-reduced-motion` 无障碍降级，以及 Cloudflare Pages 缓存与安全响应头。
+- **生产细节完备**：支持 `#projects` / `#link` Hash 路由与浏览器返回键、`pageshow`（bfcache）状态复位、`Ctrl / Cmd / 中键` 原生新标签打开、`prefers-reduced-motion` 无障碍降级，以及 Cloudflare Workers Static Assets 缓存与安全响应头。
 
 ---
 
@@ -27,7 +27,7 @@
 | **动画与图形** | HTML5 Canvas 2D + SVG + CSS Animations | 双层 DPR 自适应 60/120fps Canvas 渲染引擎（赛璐璐海浪、手绘气泡、玻璃裂纹、45° 菱形晶格、斜切面板）、临界阻尼弹簧 `requestAnimationFrame` 滚轮滑移、内联矢量图标 |
 | **字体资源** | 本地自托管 WOFF2 | `Archivo` (900 Normal / Italic)、`Cormorant Garamond` (400 / 500)、`Urbanist` (400 / 700)，完全离线加载 |
 | **媒体资源** | HTML5 Video (H.264 MP4) + WebP | 4K `faststart`（`moov` 前置）双视频无缝帧衔接循环 + 全息碎片 WebP 叠加层 |
-| **部署托管** | Cloudflare Pages | 根目录直出静态托管，配合 `_headers` 实现边缘/浏览器分层缓存与安全响应头 |
+| **部署托管** | Cloudflare Workers (Static Assets) | 通过 `wrangler.jsonc` 根目录直出静态资源，配合 `_headers` 与 `.assetsignore` 实现缓存策略、安全响应头与自定义 `404.html` |
 
 ---
 
@@ -57,7 +57,7 @@
 | :--- | :--- | :--- |
 | **静态 HTTP 服务** | 本地预览（如 `python -m http.server`、`npx serve` 或 VS Code Live Server） | Python `>= 3.8` / 任意静态服务器 |
 | **Node.js** | 可选语法校验（`node --check js/*.js`） | `>= 18.x` |
-| **Git** | 推送代码至 GitHub 并触发 Cloudflare Pages 自动部署 | `>= 2.x` |
+| **Git** | 推送代码至 GitHub 并触发 Cloudflare Workers Builds 自动部署 | `>= 2.x` |
 
 ### 4. 本地静态资源清单
 
@@ -75,10 +75,13 @@
 ```text
 Hailuo_Profile/
 ├── index.html               # 主入口页（Loading、Hero、菜单、Projects、Links、三模式转场 DOM）
-├── 404.html                 # Cloudflare Pages 自定义 404 页面
+├── 404.html                 # 自定义 404 页面（由 `not_found_handling: "404-page"` 托管）
 ├── favicon.svg              # P3R 风格矢量站点图标
 ├── robots.txt               # 搜索引擎爬虫声明
-├── _headers                 # Cloudflare Pages 缓存策略与安全响应头
+├── _headers                 # Cloudflare 缓存策略与安全响应头
+├── wrangler.jsonc           # Cloudflare Workers Static Assets 配置
+├── .assetsignore            # 静态资源上传忽略清单（排除仓库与配置文件）
+├── .gitattributes           # Git 换行符与二进制资源规则
 ├── .gitignore               # Git 忽略规则
 ├── README.md                # 项目说明文档
 ├── assets/
@@ -120,12 +123,13 @@ python -m http.server 4173
 
 随后在浏览器打开 `http://127.0.0.1:4173/` 即可预览。
 
-### 部署到 Cloudflare Pages
+### 部署到 Cloudflare Workers（Static Assets）
 
 1. 将仓库推送到 GitHub。
-2. 在 Cloudflare 控制台进入 **Workers & Pages** → **Create** → **Pages** → **Connect to Git** 选择该仓库。
+2. 在 Cloudflare 控制台进入 **Workers & Pages** → **创建应用程序** → 连接 GitHub 仓库。
 3. 保持以下构建配置：
-   - **Framework preset**：`None`
-   - **Build command**：留空
-   - **Build output directory**：`/`（或 `.`）
-4. 部署完成后绑定自定义域名，`_headers` 与 `404.html` 会由 Cloudflare Pages 自动生效。
+   - **项目名称**：`hailuo-profile`（与 `wrangler.jsonc` 中的 `name` 一致）
+   - **构建命令**：留空
+   - **部署命令**：`npx wrangler deploy`
+   - **预览命令**：`npx wrangler preview`
+4. 部署完成后在 **设置 → 域和路由** 绑定自定义域名，`_headers`、`.assetsignore` 与 `404.html` 会自动生效。
