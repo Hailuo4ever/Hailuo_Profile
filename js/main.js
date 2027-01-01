@@ -11,6 +11,7 @@
   const movieContainer = document.querySelector(".pc-fv-movie");
   const movie1 = document.getElementById("pc-fv-movie1");
   const movie2 = document.getElementById("pc-fv-movie2");
+  const posterEl = document.getElementById("pc-fv-poster");
   const overlayEl = document.querySelector(".fv-overlay");
   const particleEl = document.querySelector(".fv-overlay .particle");
   const fvTextEl = document.querySelector(".fv-text");
@@ -48,6 +49,10 @@
   const IS_MOBILE_IN_APP =
     IS_WECHAT_MOBILE || IS_IOS_WEBVIEW || IS_ANDROID_WEBVIEW || IS_KNOWN_MOBILE_IN_APP;
 
+  if (IS_MOBILE_IN_APP && document.documentElement) {
+    document.documentElement.classList.add("p3r-mobile-in-app");
+  }
+
   const VIDEO_TIERS = {
     "4k": {
       id: "4k",
@@ -82,6 +87,9 @@
   let isSyncingHash = false;
   let activeBlobUrls = [];
   let removePendingGestureFallback = null;
+  let mobileInAppTierId = "720p";
+  let hasMobileLoopLoaded = false;
+  let hasMobileVideoRenderedFrame = false;
 
   /* ========================================================================
      1. Exact 16:9 Cover Scaling Matching p3re.jp/en/ (resizeMovie & resizeParticle)
@@ -92,18 +100,19 @@
     const containerH = movieContainer.clientHeight;
     const ratio = 16 / 9;
 
-    [movie1, movie2].forEach((video) => {
-      if (!video) return;
+    const mediaEls = IS_MOBILE_IN_APP ? [movie1, movie2, posterEl] : [movie1, movie2];
+    mediaEls.forEach((media) => {
+      if (!media) return;
       if (containerW / ratio < containerH) {
         const scaledW = Math.ceil(containerH * ratio);
-        video.style.width = `${scaledW}px`;
-        video.style.height = `${containerH}px`;
-        video.style.top = "0px";
+        media.style.width = `${scaledW}px`;
+        media.style.height = `${containerH}px`;
+        media.style.top = "0px";
       } else {
         const scaledH = Math.ceil(containerW / ratio);
-        video.style.width = `${containerW}px`;
-        video.style.height = `${scaledH}px`;
-        video.style.top = `${(containerH - scaledH) / 2}px`;
+        media.style.width = `${containerW}px`;
+        media.style.height = `${scaledH}px`;
+        media.style.top = `${(containerH - scaledH) / 2}px`;
       }
     });
   }
@@ -534,18 +543,29 @@
       clearPendingGestureFallback();
 
       function resumeOnGesture() {
-        clearPendingGestureFallback();
         const target = hasEnteredLoop ? movie2 : movie1;
-        if (target && target.paused) {
+        if (!target || !target.paused) {
+          clearPendingGestureFallback();
+          return;
+        }
+        if (IS_MOBILE_IN_APP) {
+          safePlay(target).then((ok) => {
+            if (ok) clearPendingGestureFallback();
+          });
+        } else {
+          clearPendingGestureFallback();
           safePlay(target);
         }
       }
 
-      window.addEventListener("pointerdown", resumeOnGesture, { once: true, passive: true });
-      window.addEventListener("keydown", resumeOnGesture, { once: true });
       if (IS_MOBILE_IN_APP) {
-        window.addEventListener("touchstart", resumeOnGesture, { once: true, passive: true });
-        window.addEventListener("click", resumeOnGesture, { once: true, passive: true });
+        window.addEventListener("pointerdown", resumeOnGesture, { passive: true });
+        window.addEventListener("touchstart", resumeOnGesture, { passive: true });
+        window.addEventListener("click", resumeOnGesture, { passive: true });
+        window.addEventListener("keydown", resumeOnGesture);
+      } else {
+        window.addEventListener("pointerdown", resumeOnGesture, { once: true, passive: true });
+        window.addEventListener("keydown", resumeOnGesture, { once: true });
       }
 
       removePendingGestureFallback = () => {
@@ -1008,7 +1028,7 @@
     }
   }
 
-  function configureMobileInAppVideo(videoEl) {
+  function configureMobileInAppVideo(videoEl, enableAutoplay) {
     if (!videoEl) return;
     videoEl.muted = true;
     videoEl.defaultMuted = true;
@@ -1017,8 +1037,100 @@
     videoEl.setAttribute("playsinline", "");
     videoEl.setAttribute("webkit-playsinline", "true");
     videoEl.setAttribute("x5-playsinline", "true");
-    videoEl.setAttribute("x5-video-player-type", "h5-page");
-    videoEl.setAttribute("x5-video-player-fullscreen", "false");
+    if (enableAutoplay) {
+      videoEl.autoplay = true;
+      videoEl.setAttribute("autoplay", "");
+    }
+  }
+
+  function hideMobilePoster() {
+    if (!posterEl || hasMobileVideoRenderedFrame) return;
+    hasMobileVideoRenderedFrame = true;
+    posterEl.classList.add("is-hidden");
+  }
+
+  function bindMobilePosterDismiss(videoEl) {
+    if (!IS_MOBILE_IN_APP || !videoEl || !posterEl) return;
+    function onFrame() {
+      if (hasMobileVideoRenderedFrame) {
+        videoEl.removeEventListener("timeupdate", onFrame);
+        videoEl.removeEventListener("playing", onPlaying);
+        return;
+      }
+      if (!videoEl.paused && videoEl.readyState >= 2 && videoEl.currentTime > 0.04) {
+        hideMobilePoster();
+        videoEl.removeEventListener("timeupdate", onFrame);
+        videoEl.removeEventListener("playing", onPlaying);
+      }
+    }
+    function onPlaying() {
+      if (videoEl === movie1) {
+        ensureMobileLoopVideoLoaded();
+      }
+      if (videoEl.readyState >= 2 && videoEl.currentTime > 0.04) {
+        hideMobilePoster();
+        videoEl.removeEventListener("timeupdate", onFrame);
+        videoEl.removeEventListener("playing", onPlaying);
+      }
+    }
+    videoEl.addEventListener("timeupdate", onFrame);
+    videoEl.addEventListener("playing", onPlaying);
+  }
+
+  function ensureMobileLoopVideoLoaded() {
+    if (!IS_MOBILE_IN_APP || hasMobileLoopLoaded || !movie2) return;
+    hasMobileLoopLoaded = true;
+    const tier = VIDEO_TIERS[mobileInAppTierId] || VIDEO_TIERS["720p"];
+    configureMobileInAppVideo(movie2, false);
+    movie2.loop = true;
+    movie2.preload = "auto";
+    movie2.src = tier.loopSrc;
+    bindMobilePosterDismiss(movie2);
+    try {
+      movie2.load();
+    } catch (_) {
+      // Ignore load exceptions
+    }
+  }
+
+  function loadMobilePosterFallback(timeoutMs) {
+    if (!IS_MOBILE_IN_APP || !posterEl) return Promise.resolve();
+    const posterSrc = posterEl.dataset && posterEl.dataset.src;
+    if (!posterSrc) return Promise.resolve();
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let timerId = 0;
+
+      function finish(loaded) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timerId);
+        posterEl.removeEventListener("load", onLoad);
+        posterEl.removeEventListener("error", onError);
+        if (loaded) {
+          posterEl.classList.add("is-ready");
+        }
+        resolve();
+      }
+
+      function onLoad() {
+        finish(posterEl.naturalWidth > 0);
+      }
+
+      function onError() {
+        finish(false);
+      }
+
+      posterEl.addEventListener("load", onLoad, { once: true });
+      posterEl.addEventListener("error", onError, { once: true });
+      timerId = window.setTimeout(() => finish(posterEl.complete && posterEl.naturalWidth > 0), timeoutMs);
+
+      posterEl.src = posterSrc;
+      if (posterEl.complete && posterEl.naturalWidth > 0) {
+        finish(true);
+      }
+    });
   }
 
   function probeDirectVideoForMobileInApp(videoEl, src, onProgress, timeoutMs) {
@@ -1089,9 +1201,10 @@
         finish(videoEl.readyState >= 2);
       }, timeoutMs);
 
-      configureMobileInAppVideo(videoEl);
+      configureMobileInAppVideo(videoEl, true);
       videoEl.preload = "auto";
       videoEl.src = src;
+      bindMobilePosterDismiss(videoEl);
       try {
         videoEl.load();
       } catch (_) {
@@ -1103,35 +1216,27 @@
   }
 
   async function loadVideosForMobileInApp(state, tierId) {
-    const tier = VIDEO_TIERS[tierId] || VIDEO_TIERS["720p"];
+    mobileInAppTierId = VIDEO_TIERS[tierId] ? tierId : "720p";
+    const tier = VIDEO_TIERS[mobileInAppTierId];
     state.introReceived = 0;
     state.introTotal = tier.introBytes;
     state.loopReceived = 0;
     state.loopTotal = 0;
     state.setStatus("Preparing Scene");
 
-    // Mobile in-app WebViews (WeChat WKWebView/X5, QQ, etc.) often reject Blob <video> URLs
-    // and ignore preload="auto" until play(). Load direct URLs with a bounded probe so #loading never stalls.
-    await probeDirectVideoForMobileInApp(
-      movie1,
-      tier.introSrc,
-      (ratio) => {
-        state.introReceived = Math.round(tier.introBytes * ratio);
-      },
-      MOBILE_IN_APP_VIDEO_PROBE_MS
-    );
-
-    if (movie2) {
-      configureMobileInAppVideo(movie2);
-      movie2.loop = true;
-      movie2.preload = "auto";
-      movie2.src = tier.loopSrc;
-      try {
-        movie2.load();
-      } catch (_) {
-        // Ignore load exceptions
-      }
-    }
+    // Load a lightweight static WebP poster alongside direct intro video probing so Android/iOS WeChat
+    // never reveals an empty blue screen if autoplay or video decoding is deferred until user gesture.
+    await Promise.all([
+      loadMobilePosterFallback(2500),
+      probeDirectVideoForMobileInApp(
+        movie1,
+        tier.introSrc,
+        (ratio) => {
+          state.introReceived = Math.round(tier.introBytes * ratio);
+        },
+        MOBILE_IN_APP_VIDEO_PROBE_MS
+      ),
+    ]);
 
     state.introReceived = tier.introBytes;
     state.videosDecoded = true;
@@ -1445,6 +1550,7 @@
     }
 
     if (IS_MOBILE_IN_APP) {
+      ensureMobileLoopVideoLoaded();
       const hideIntro = () => {
         if (movie1) {
           movie1.style.opacity = "0";
@@ -1580,8 +1686,18 @@
       loadingEl.classList.add("is-fading");
     }
     isOpeningFinished = true;
-    if (IS_MOBILE_IN_APP && movie1 && movie1.error) {
-      startIdleWallpaperLoop();
+    if (IS_MOBILE_IN_APP) {
+      if (hasEnteredLoop) {
+        if (movie2 && movie2.paused) {
+          playWithGestureFallback(movie2);
+        }
+      } else if (movie1 && movie1.error) {
+        startIdleWallpaperLoop();
+      } else if (movie1 && movie1.paused) {
+        playWithGestureFallback(movie1);
+      } else {
+        ensureMobileLoopVideoLoaded();
+      }
     } else {
       playWithGestureFallback(movie1);
     }

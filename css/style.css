@@ -90,6 +90,10 @@ body {
 #loading {
   background: #ffffff;
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   display: flex;
   overflow: hidden;
@@ -189,6 +193,10 @@ body {
 
 #loading .loading-progress-panel {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 120;
   display: flex;
@@ -375,6 +383,8 @@ body {
 .fv {
   position: relative;
   width: 100vw;
+  height: 100%;
+  height: 100vh;
   height: 100svh;
   overflow: hidden;
   background: #0a2fb5;
@@ -382,6 +392,10 @@ body {
 
 .fv .fv-movie {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -401,6 +415,11 @@ body {
   background: transparent;
 }
 
+/* Android WebView / WeChat XWEB GPU fix: CSS filter on <video> can render frames transparent */
+html.p3r-mobile-in-app .fv .fv-movie video {
+  filter: none;
+}
+
 .fv .fv-movie #pc-fv-movie1 {
   z-index: 2;
   opacity: 1;
@@ -410,6 +429,29 @@ body {
 .fv .fv-movie #pc-fv-movie2 {
   z-index: 1;
   opacity: 1;
+}
+
+/* Mobile in-app static frame fallback (hidden & never loaded on desktop) */
+.fv .fv-movie .fv-poster {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0 !important;
+  width: 100%;
+  height: 100.5%;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  opacity: 1;
+  transition: opacity 260ms ease;
+}
+
+html.p3r-mobile-in-app .fv .fv-movie .fv-poster.is-ready {
+  display: block;
+}
+
+html.p3r-mobile-in-app .fv .fv-movie .fv-poster.is-hidden {
+  opacity: 0;
 }
 
 @keyframes p3r-hologram-drift {
@@ -838,7 +880,8 @@ body {
     height: clamp(40px, 11vw, 58px);
   }
 
-  .fv .fv-movie video {
+  .fv .fv-movie video,
+  .fv .fv-movie .fv-poster {
     object-fit: cover;
     object-position: left bottom;
   }
