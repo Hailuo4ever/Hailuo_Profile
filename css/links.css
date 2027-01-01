@@ -1,0 +1,223 @@
+/* ==========================================================================
+   Official p3re.jp/en/ S.E.E.S.-Style Links Showcase
+   Mirrors the Projects gallery architecture with bespoke Platform Emblem Cards:
+   - Serene P3R azure-sky field (#4c99cf) harmonizing with Projects (#55a1d4)
+   - Left editorial block: Giant Cormorant Garamond "LINKS." + Urbanist copy +
+     minimal prev/next arrows & counter
+   - Right horizontal platform card track: Pure white active platform card +
+     blue-washed peeking cards + bottom-left "Platform  →" caption
+   - Clicking any card directly launches the P3R Link jump transition
+   ========================================================================== */
+
+.p3r-links {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #4c99cf;
+  color: #ffffff;
+  font-family: "Urbanist", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition:
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 360ms;
+  user-select: none;
+}
+
+.p3r-links.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 0ms;
+}
+
+/* Reuses .p3r-proj-back & .p3r-sees-* structural geometry cleanly */
+.p3r-links.is-open .p3r-sees-intro {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.p3r-links.is-open .p3r-sees-gallery-wrap {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Platform Card Link Trigger (Semantic <a> so Ctrl/Cmd/middle-click opens natively) */
+.p3r-link-card-trigger {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.p3r-link-card-trigger:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 8px;
+}
+
+.p3r-link-card-trigger:hover .p3r-sees-card-frame::after,
+.p3r-link-card-trigger:focus-visible .p3r-sees-card-frame::after {
+  opacity: 0;
+}
+
+.p3r-link-card-trigger:hover .p3r-sees-card-frame {
+  transform: translate3d(0, -6px, 0) scale(1);
+  box-shadow: 0 24px 52px rgba(14, 48, 80, 0.22);
+}
+
+.p3r-link-card-trigger:hover .p3r-sees-card-accent-bar {
+  transform: scaleX(1);
+}
+
+.p3r-link-card-trigger:hover .p3r-sees-card-caption {
+  opacity: 1;
+  color: #0e2433;
+}
+
+.p3r-link-card-trigger:hover .p3r-sees-caption-arrow {
+  transform: translate3d(6px, 0, 0);
+}
+
+.p3r-link-card-trigger.is-launching .p3r-sees-card-frame {
+  transform: translate3d(0, -10px, 0) scale(1.02);
+  box-shadow: 0 26px 60px rgba(2, 158, 235, 0.34);
+}
+
+/* Bespoke Platform Emblem Centerpiece inside the White Studio Card */
+.p3r-link-card-center {
+  position: relative;
+  z-index: 2;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(14px, 2vh, 22px);
+  padding: 12px 0;
+}
+
+.p3r-link-emblem-wrap {
+  position: relative;
+  width: clamp(82px, 8.2vw, 118px);
+  height: clamp(82px, 8.2vw, 118px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Delicate P3R architectural diamond ring framing the platform logo */
+.p3r-link-emblem-ring {
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(2, 158, 235, 0.34);
+  background: linear-gradient(145deg, rgba(235, 248, 255, 0.9) 0%, rgba(214, 240, 255, 0.45) 100%);
+  transform: rotate(45deg);
+  transition:
+    transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms ease,
+    background-color 240ms ease;
+}
+
+.p3r-link-card-trigger:hover .p3r-link-emblem-ring {
+  transform: rotate(45deg) scale(1.07);
+  border-color: #029eeb;
+}
+
+.p3r-link-emblem-icon {
+  position: relative;
+  z-index: 1;
+  width: clamp(36px, 3.6vw, 52px);
+  height: clamp(36px, 3.6vw, 52px);
+  color: #162e3e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 220ms ease,
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-link-emblem-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  display: block;
+}
+
+.p3r-link-card-trigger:hover .p3r-link-emblem-icon {
+  color: #029eeb;
+  transform: scale(1.08);
+}
+
+.p3r-link-title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.p3r-link-card-platform {
+  font-family: "Cormorant Garamond", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", serif;
+  font-weight: 500;
+  font-size: clamp(1.9rem, 2.75vw, 2.65rem);
+  line-height: 1.06;
+  letter-spacing: 0.02em;
+  color: #162e3e;
+}
+
+.p3r-link-card-note {
+  font-size: clamp(0.82rem, 0.94vw, 0.92rem);
+  font-weight: 400;
+  line-height: 1.55;
+  color: #46667b;
+  max-width: 88%;
+}
+
+.p3r-link-card-note:empty {
+  display: none;
+}
+
+.p3r-link-card-host {
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #1d384a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p3r-link-card-open {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #029eeb;
+}
+
+@media screen and (max-width: 960px) {
+  .p3r-links {
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p3r-links,
+  .p3r-link-emblem-ring,
+  .p3r-link-emblem-icon {
+    transition-duration: 140ms !important;
+    transition-delay: 0ms !important;
+    animation: none !important;
+  }
+}

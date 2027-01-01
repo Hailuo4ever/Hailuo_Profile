@@ -1,0 +1,1152 @@
+/* ==========================================================================
+   Official p3re.jp/en/ S.E.E.S. Characters-Style Projects Showcase + Detail View
+   Faithful 1:1 visual recreation of https://p3re.jp/en/ Character Gallery:
+   - Serene cerulean sky-blue field (#55a1d4)
+   - Left editorial block: Giant white Cormorant Garamond heading ("PROJECTS.")
+     + clean Urbanist 3-line editorial prose + subtle minimal prev/next controls
+   - Right horizontal card gallery: Pure white active portrait card + peeking
+     pale sky-blue washed adjacent cards + bottom-left "Project Name  →" caption
+   - Clean transparent back arrow in top-right
+   - Clicking any card opens the crisp editorial Project Detail sheet with
+     direct GitHub repository launch (triggering P3R Prism Fracture transition)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Hero Transition When Entering / Exiting Projects
+   -------------------------------------------------------------------------- */
+.fv .fv-movie,
+.fv .fv-overlay,
+.fv .fv-text {
+  transition:
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 360ms ease-out;
+}
+
+.fv.is-subview-open .fv-movie {
+  transform: scale(1.04);
+}
+
+.fv.is-subview-open .fv-text {
+  opacity: 0;
+  transform: translate3d(-24px, -10px, 0);
+}
+
+.fv.is-subview-open .p3r-menu {
+  pointer-events: none;
+}
+
+.fv.is-subview-open .p3r-menu .p3r-menu-row {
+  opacity: 0;
+  transform: translate3d(90px, -24px, 0) rotate(var(--row-rot, -11deg)) scale(0.92);
+  transition:
+    opacity 200ms ease-out,
+    transform 260ms cubic-bezier(0.4, 0, 1, 1);
+  transition-delay: 0ms;
+}
+
+/* --------------------------------------------------------------------------
+   2. Fullscreen Official p3re.jp/en/ Sky-Blue Gallery Shell (#55a1d4)
+   -------------------------------------------------------------------------- */
+.p3r-projects {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #55a1d4;
+  color: #ffffff;
+  font-family: "Urbanist", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition:
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 360ms;
+  user-select: none;
+}
+
+.p3r-projects.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 0ms;
+}
+
+/* Top-Right Transparent Minimal Back Arrow */
+.p3r-proj-back {
+  position: absolute;
+  top: clamp(20px, 3.2vh, 36px);
+  right: clamp(24px, 3.4vw, 48px);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.p3r-proj-back-arrow {
+  width: 32px;
+  height: 24px;
+  display: block;
+}
+
+.p3r-proj-back:hover,
+.p3r-proj-back:focus-visible {
+  color: #ffffff;
+  transform: translate3d(-5px, 0, 0);
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   3. Exact p3re.jp/en/ S.E.E.S. Two-Zone Horizontal Layout
+   -------------------------------------------------------------------------- */
+.p3r-sees-layout {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 44%) minmax(0, 56%);
+  align-items: center;
+}
+
+/* Left Editorial Intro Column */
+.p3r-sees-intro {
+  padding-left: clamp(32px, 8.8vw, 156px);
+  padding-right: clamp(24px, 3.6vw, 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 460ms cubic-bezier(0.16, 1, 0.3, 1) 90ms,
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1) 90ms;
+}
+
+.p3r-projects.is-open .p3r-sees-intro {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.p3r-sees-heading {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(3.6rem, 6.8vw, 7.6rem);
+  line-height: 0.94;
+  letter-spacing: 0.025em;
+  color: #ffffff;
+  margin-bottom: clamp(24px, 3.6vh, 42px);
+  white-space: nowrap;
+}
+
+.p3r-sees-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 540px;
+  font-size: clamp(1.08rem, 1.35vw, 1.38rem);
+  font-weight: 400;
+  line-height: 1.72;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow: 0 1px 10px rgba(14, 52, 84, 0.16);
+  margin-bottom: clamp(28px, 4.4vh, 48px);
+}
+
+/* Minimal Editorial Gallery Prev / Counter / Next Controls */
+.p3r-sees-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.p3r-sees-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 34px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    color 150ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-sees-nav-btn svg {
+  width: 22px;
+  height: 16px;
+}
+
+.p3r-sees-prev:hover,
+.p3r-sees-prev:focus-visible {
+  color: #ffffff;
+  transform: translate3d(-4px, 0, 0);
+  outline: none;
+}
+
+.p3r-sees-next:hover,
+.p3r-sees-next:focus-visible {
+  color: #ffffff;
+  transform: translate3d(4px, 0, 0);
+  outline: none;
+}
+
+.p3r-sees-counter {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.9);
+  min-width: 58px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   4. Right Horizontal Card Gallery (1:1 p3re.jp/en/ Portrait Cards)
+   -------------------------------------------------------------------------- */
+.p3r-sees-gallery-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(44px, 0, 0);
+  transition:
+    opacity 480ms cubic-bezier(0.16, 1, 0.3, 1) 140ms,
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) 140ms;
+}
+
+.p3r-projects.is-open .p3r-sees-gallery-wrap {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.p3r-sees-track {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(42px, 5.2vw, 96px);
+  overflow-x: auto;
+  padding: 24px clamp(260px, 34vw, 560px) 24px clamp(16px, 2.8vw, 46px);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.p3r-sees-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Individual Project Card Item (Square/Portrait Frame + Bottom Caption) */
+.p3r-sees-card-item {
+  flex: 0 0 auto;
+  width: clamp(300px, 31vw, 520px);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.p3r-sees-card-trigger {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.p3r-sees-card-trigger:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 8px;
+}
+
+/* The Iconic Pure-White (Active) vs Soft Blue-Tinted (Inactive) Square/Portrait Frame */
+.p3r-sees-card-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.12;
+  background: #ffffff;
+  overflow: hidden;
+  transform: scale(0.965);
+  transform-origin: center center;
+  will-change: transform;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Exact p3re.jp/en/ blue monochrome wash over inactive peeking cards (100% GPU opacity) */
+.p3r-sees-card-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: linear-gradient(155deg, rgba(112, 178, 222, 0.62) 0%, rgba(85, 161, 212, 0.72) 100%);
+  opacity: 1;
+  pointer-events: none;
+  will-change: opacity;
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p3r-sees-card-item.is-active .p3r-sees-card-frame {
+  transform: scale(1);
+  box-shadow: 0 18px 44px rgba(14, 48, 80, 0.16);
+}
+
+.p3r-sees-card-item.is-active .p3r-sees-card-frame::after,
+.p3r-sees-card-trigger:hover .p3r-sees-card-frame::after,
+.p3r-sees-card-trigger:focus-visible .p3r-sees-card-frame::after {
+  opacity: 0;
+}
+
+.p3r-sees-card-trigger:hover .p3r-sees-card-frame {
+  transform: translate3d(0, -6px, 0) scale(1);
+  box-shadow: 0 24px 52px rgba(14, 48, 80, 0.22);
+}
+
+/* Optional Cover Image Mode (when project.cover is provided) */
+.p3r-sees-card-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-sees-card-trigger:hover .p3r-sees-card-cover {
+  transform: scale(1.03);
+}
+
+/* Editorial Default Card Art (Clean Studio White + P3R Typography & Geometry) */
+.p3r-sees-card-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: clamp(24px, 2.8vw, 40px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  color: #1d384a;
+  overflow: hidden;
+  transition: filter 320ms ease;
+}
+
+/* Subtle diagonal ocean-blue shard motif echoing p3re.jp/en/ art direction */
+.p3r-sees-card-shard {
+  position: absolute;
+  right: -12%;
+  bottom: -10%;
+  width: 76%;
+  height: 58%;
+  background: linear-gradient(148deg, rgba(2, 158, 235, 0.12) 0%, rgba(10, 47, 181, 0.18) 100%);
+  clip-path: polygon(28% 0%, 100% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-sees-card-trigger:hover .p3r-sees-card-shard {
+  transform: translate3d(-8px, -6px, 0) scale(1.04);
+}
+
+.p3r-sees-card-num-bg {
+  position: absolute;
+  right: 6%;
+  top: 8%;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(6.5rem, 11vw, 11rem);
+  line-height: 0.85;
+  color: rgba(2, 158, 235, 0.1);
+  pointer-events: none;
+  letter-spacing: -0.04em;
+}
+
+.p3r-sees-card-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(29, 56, 74, 0.14);
+}
+
+.p3r-sees-card-idx {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(1.35rem, 1.8vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #029eeb;
+}
+
+.p3r-sees-card-meta-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(29, 56, 74, 0.62);
+}
+
+.p3r-sees-card-center {
+  position: relative;
+  z-index: 2;
+  margin: auto 0;
+  padding: 18px 0;
+}
+
+.p3r-sees-card-title-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.p3r-sees-card-name {
+  font-family: "Cormorant Garamond", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", serif;
+  font-weight: 500;
+  font-size: clamp(1.7rem, 2.5vw, 2.45rem);
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  color: #162e3e;
+  word-break: break-word;
+}
+
+.p3r-sees-card-slashes {
+  width: 24px;
+  height: 40px;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+.p3r-sees-card-excerpt {
+  font-size: clamp(0.95rem, 1.08vw, 1.08rem);
+  font-weight: 400;
+  line-height: 1.74;
+  color: #3a5a70;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.p3r-sees-card-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(29, 56, 74, 0.12);
+}
+
+.p3r-sees-card-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #1d384a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p3r-sees-card-repo svg {
+  width: 14px;
+  height: 14px;
+  fill: #029eeb;
+  flex-shrink: 0;
+}
+
+.p3r-sees-card-detail-hint {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #029eeb;
+}
+
+/* Signature cerulean underline gliding in at bottom of card on hover */
+.p3r-sees-card-accent-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  z-index: 5;
+  background: linear-gradient(90deg, #0a2fb5 0%, #029eeb 70%, #93f4ff 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-sees-card-item.is-active .p3r-sees-card-accent-bar,
+.p3r-sees-card-trigger:hover .p3r-sees-card-accent-bar {
+  transform: scaleX(1);
+}
+
+/* Exact p3re.jp/en/ Minimal Dark-Ink Caption Directly Below Card ("Protagonist →") */
+.p3r-sees-card-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "Urbanist", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: clamp(0.98rem, 1.16vw, 1.14rem);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: #163042;
+  opacity: 0.78;
+  transition: opacity 220ms ease, color 220ms ease;
+}
+
+.p3r-sees-card-item.is-active .p3r-sees-card-caption,
+.p3r-sees-card-trigger:hover .p3r-sees-card-caption {
+  opacity: 1;
+  color: #0e2433;
+}
+
+.p3r-sees-caption-arrow {
+  display: inline-block;
+  font-size: 1.05em;
+  line-height: 1;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-sees-card-trigger:hover .p3r-sees-caption-arrow {
+  transform: translate3d(6px, 0, 0);
+}
+
+/* --------------------------------------------------------------------------
+   5. Project Detail View (Opens on Card Click — Crisp p3re.jp Editorial Sheet)
+   -------------------------------------------------------------------------- */
+.p3r-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(18px, 3.6vh, 42px) clamp(18px, 4vw, 56px);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 260ms;
+  user-select: text;
+}
+
+.p3r-detail-overlay.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 0ms;
+}
+
+.p3r-detail-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 46, 76, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.p3r-detail-sheet {
+  position: relative;
+  z-index: 2;
+  width: min(1040px, 100%);
+  max-height: min(680px, 88vh);
+  background: #ffffff;
+  color: #1d384a;
+  box-shadow: 0 32px 84px rgba(8, 30, 56, 0.36);
+  overflow: hidden;
+  transform: translate3d(0, 26px, 0) scale(0.97);
+  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-detail-overlay.is-open .p3r-detail-sheet {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.p3r-detail-sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 6;
+  background: linear-gradient(90deg, #0a2fb5 0%, #029eeb 58%, #93f4ff 100%);
+}
+
+/* Transparent Back Arrow inside Detail Sheet (Top-Right) */
+.p3r-detail-close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: rgba(29, 56, 74, 0.58);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.p3r-detail-close-arrow {
+  width: 28px;
+  height: 22px;
+}
+
+.p3r-detail-close:hover,
+.p3r-detail-close:focus-visible {
+  color: #029eeb;
+  transform: translate3d(-4px, 0, 0);
+  outline: none;
+}
+
+.p3r-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.18fr);
+  height: 100%;
+  max-height: inherit;
+}
+
+/* Left Panel of Detail Sheet (Visual Showcase + Prev/Next Switcher) */
+.p3r-detail-visual {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(155deg, #eef7fd 0%, #d8edf9 100%);
+  border-right: 1px solid rgba(29, 56, 74, 0.1);
+}
+
+.p3r-detail-visual-inner {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  overflow: hidden;
+}
+
+.p3r-detail-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.p3r-detail-cover[hidden] {
+  display: none;
+}
+
+.p3r-detail-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.p3r-detail-art[hidden] {
+  display: none;
+}
+
+.p3r-detail-art-shard {
+  position: absolute;
+  pointer-events: none;
+}
+
+.p3r-detail-art-shard-1 {
+  inset: 0;
+  background: linear-gradient(142deg, rgba(2, 158, 235, 0.16) 0%, rgba(10, 47, 181, 0.24) 100%);
+  clip-path: polygon(52% 0%, 100% 0%, 100% 100%, 12% 100%);
+}
+
+.p3r-detail-art-shard-2 {
+  right: 0;
+  bottom: 0;
+  width: 62%;
+  height: 44%;
+  background: linear-gradient(135deg, rgba(147, 244, 255, 0.35), rgba(2, 158, 235, 0.18));
+  clip-path: polygon(36% 0%, 100% 0%, 100% 100%, 0% 100%);
+}
+
+.p3r-detail-art-watermark {
+  position: absolute;
+  left: 20px;
+  bottom: 10px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(7.5rem, 13vw, 12.5rem);
+  font-weight: 400;
+  line-height: 0.8;
+  color: rgba(10, 47, 181, 0.12);
+  pointer-events: none;
+  user-select: none;
+}
+
+.p3r-detail-art-meta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.p3r-detail-art-index {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #029eeb;
+}
+
+.p3r-detail-art-slug {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: #1d384a;
+}
+
+.p3r-detail-art-slashes {
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+  width: 44px;
+  height: 78px;
+}
+
+.p3r-detail-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: rgba(255, 255, 255, 0.72);
+  border-top: 1px solid rgba(29, 56, 74, 0.1);
+  user-select: none;
+}
+
+.p3r-detail-step {
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  font-family: "Urbanist", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #1d384a;
+  cursor: pointer;
+  transition: color 150ms ease, transform 160ms ease;
+}
+
+.p3r-detail-prev:hover,
+.p3r-detail-prev:focus-visible {
+  color: #029eeb;
+  transform: translate3d(-3px, 0, 0);
+  outline: none;
+}
+
+.p3r-detail-next:hover,
+.p3r-detail-next:focus-visible {
+  color: #029eeb;
+  transform: translate3d(3px, 0, 0);
+  outline: none;
+}
+
+.p3r-detail-step-counter {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 0.98rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #3d6077;
+}
+
+/* Right Panel of Detail Sheet (Summary, Optional Tags/Highlights, GitHub Launch) */
+.p3r-detail-body {
+  padding: clamp(32px, 4.4vh, 52px) clamp(26px, 3.6vw, 48px) clamp(28px, 3.8vh, 42px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@keyframes p3r-detail-fade {
+  0% {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.p3r-detail-body-inner.is-swapping {
+  animation: p3r-detail-fade 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-detail-kicker-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.p3r-detail-kicker {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #029eeb;
+}
+
+.p3r-detail-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.p3r-detail-badges:empty {
+  display: none;
+}
+
+.p3r-detail-badge {
+  padding: 2px 9px;
+  background: #edf7fd;
+  border: 1px solid rgba(2, 158, 235, 0.28);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #1d384a;
+}
+
+.p3r-detail-title-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-right: 36px;
+}
+
+.p3r-detail-title {
+  font-family: "Cormorant Garamond", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", serif;
+  font-weight: 500;
+  font-size: clamp(1.85rem, 3vw, 2.7rem);
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  color: #122938;
+}
+
+.p3r-detail-slashes {
+  width: 24px;
+  height: 42px;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+.p3r-detail-rule {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, #029eeb 0%, rgba(29, 56, 74, 0.14) 55%, transparent 100%);
+  margin-bottom: 20px;
+}
+
+.p3r-detail-summary {
+  font-size: clamp(0.96rem, 1.08vw, 1.06rem);
+  font-weight: 400;
+  line-height: 1.86;
+  color: #2c4a5e;
+  margin-bottom: 22px;
+  white-space: pre-line;
+}
+
+.p3r-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.p3r-detail-tags[hidden] {
+  display: none;
+}
+
+.p3r-detail-tag {
+  padding: 4px 12px;
+  background: #edf7fd;
+  border: 1px solid rgba(2, 158, 235, 0.3);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #174361;
+}
+
+.p3r-detail-highlights {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 22px;
+}
+
+.p3r-detail-highlights[hidden] {
+  display: none;
+}
+
+.p3r-detail-highlights li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #36566b;
+}
+
+.p3r-detail-highlights li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  background: #029eeb;
+  transform: rotate(45deg);
+}
+
+/* GitHub Repository Action Strip */
+.p3r-detail-repo-section {
+  padding-top: 18px;
+  border-top: 1px solid rgba(29, 56, 74, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.p3r-detail-repo-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #3c5f76;
+  word-break: break-all;
+}
+
+.p3r-detail-repo-label svg {
+  width: 16px;
+  height: 16px;
+  fill: #029eeb;
+  flex-shrink: 0;
+}
+
+.p3r-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.p3r-detail-github-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px 12px 20px;
+  background: #1d384a;
+  color: #ffffff;
+  text-decoration: none;
+  font-family: "Urbanist", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition:
+    background-color 160ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease;
+  user-select: none;
+}
+
+.p3r-detail-github-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.p3r-detail-btn-arrow {
+  display: inline-block;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p3r-detail-github-btn:hover,
+.p3r-detail-github-btn:focus-visible {
+  background: #029eeb;
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 10px 26px rgba(2, 158, 235, 0.32);
+  outline: none;
+}
+
+.p3r-detail-github-btn:hover .p3r-detail-btn-arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+.p3r-detail-github-btn.is-launching {
+  background: #0a2fb5;
+  transform: scale(1.03);
+}
+
+.p3r-detail-extra-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.p3r-detail-extra-links:empty {
+  display: none;
+}
+
+.p3r-detail-extra-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 18px;
+  border: 1px solid rgba(29, 56, 74, 0.28);
+  color: #1d384a;
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.p3r-detail-extra-btn:hover,
+.p3r-detail-extra-btn:focus-visible {
+  border-color: #029eeb;
+  color: #029eeb;
+  background: #f2faff;
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. Responsive Adjustments
+   -------------------------------------------------------------------------- */
+@media screen and (max-width: 960px) {
+  .p3r-projects {
+    overflow-y: auto;
+  }
+
+  .p3r-sees-layout {
+    height: auto;
+    min-height: 100%;
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 28px;
+    padding: 72px 0 42px;
+  }
+
+  .p3r-sees-intro {
+    padding: 0 28px;
+  }
+
+  .p3r-sees-heading {
+    font-size: clamp(3rem, 11vw, 4.6rem);
+    margin-bottom: 18px;
+  }
+
+  .p3r-sees-copy {
+    margin-bottom: 20px;
+  }
+
+  .p3r-sees-track {
+    padding: 16px 28px 20px;
+    gap: 24px;
+  }
+
+  .p3r-sees-card-item {
+    width: min(320px, 78vw);
+  }
+
+  .p3r-detail-sheet {
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .p3r-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .p3r-detail-visual-inner {
+    min-height: 180px;
+  }
+
+  .p3r-detail-body {
+    padding: 26px 22px 28px;
+  }
+
+  .p3r-detail-github-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p3r-projects,
+  .p3r-sees-intro,
+  .p3r-sees-gallery-wrap,
+  .p3r-sees-card-frame,
+  .p3r-sees-card-frame::after,
+  .p3r-detail-overlay,
+  .p3r-detail-sheet,
+  .p3r-detail-body-inner.is-swapping {
+    transition-duration: 140ms !important;
+    transition-delay: 0ms !important;
+    animation: none !important;
+  }
+}

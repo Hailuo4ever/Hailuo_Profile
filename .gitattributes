@@ -1,0 +1,11 @@
+# Enforce consistent LF line endings for web assets and Cloudflare Pages config
+* text=auto eol=lf
+
+# Explicitly treat media and font files as binary (do not use Git LFS: Cloudflare Pages does not resolve LFS pointers)
+*.mp4 binary
+*.webp binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hailuo</title>
+  <meta name="description" content="Personal homepage of Hailuo — Blog, Projects, and Links in Persona 3 Reload style.">
+  <meta name="theme-color" content="#029eeb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hailuo">
+  <meta property="og:description" content="Personal homepage of Hailuo — Blog, Projects, and Links.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="dns-prefetch" href="https://blog.hailuo4ever.com">
+  <link rel="dns-prefetch" href="https://github.com">
+  <link rel="preload" href="assets/fonts/cormorant-garamond-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/urbanist-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/archivo-900-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fv_hologram.webp" as="image">
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+  <link rel="stylesheet" href="css/projects.css?v=1.0.0">
+  <link rel="stylesheet" href="css/links.css?v=1.0.0">
+  <link rel="stylesheet" href="css/transition.css?v=1.0.0">
+</head>
+<body>
+  <!-- Official p3re.jp/en/ Loading & Downward Water Wave Transition -->
+  <div id="loading" aria-hidden="true">
+    <div class="loading-text-box">
+      <h1 class="loading-title">Hailuo</h1>
+      <p class="loading-text">Welcome to my site!</p>
+    </div>
+
+    <div class="wave-box">
+      <svg class="waves" xmlns="http://www.w3.org/2000/svg" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
+        <defs>
+          <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z"/>
+        </defs>
+        <g class="parallax">
+          <use href="#gentle-wave" x="48" y="0" fill="rgba(2, 158, 235, 0.25)"/>
+          <use href="#gentle-wave" x="48" y="3" fill="rgba(2, 158, 235, 0.5)"/>
+          <use href="#gentle-wave" x="48" y="5" fill="rgba(2, 158, 235, 0.2)"/>
+          <use href="#gentle-wave" x="48" y="7" fill="#029eeb"/>
+        </g>
+      </svg>
+
+      <!-- Appears smoothly only if critical 4K scene loading exceeds 2.0s -->
+      <div class="loading-progress-panel" aria-live="polite">
+        <div class="loading-ripples" aria-hidden="true">
+          <span class="loading-ripple loading-ripple-1"></span>
+          <span class="loading-ripple loading-ripple-2"></span>
+        </div>
+        <div class="loading-progress-head">
+          <span class="loading-progress-title">LOADING</span>
+          <svg class="loading-progress-slashes" viewBox="0 0 32 54" fill="none" aria-hidden="true">
+            <line x1="4" y1="50" x2="22" y2="4" stroke="#ffffff" stroke-width="1.6" stroke-linecap="square" />
+            <line x1="12" y1="50" x2="28" y2="10" stroke="#93f4ff" stroke-width="1.2" stroke-linecap="square" />
+          </svg>
+        </div>
+        <div class="loading-progress-track-wrap">
+          <div class="loading-progress-track">
+            <span class="loading-progress-fill"></span>
+          </div>
+          <div class="loading-progress-meta">
+            <span class="loading-progress-status">
+              <span class="loading-progress-diamond" aria-hidden="true"></span>
+              <span>Preparing Scene</span>
+            </span>
+            <span class="loading-progress-pct">0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Hero: 4K Makoto Yuki Entrance & Seamless Native Loop + In-Game P3R Pause Menu -->
+  <main class="fv">
+    <div class="fv-movie pc-fv-movie">
+      <video id="pc-fv-movie1" preload="auto" muted playsinline>
+        <source src="assets/fv_intro_4k.mp4" type="video/mp4">
+      </video>
+      <video id="pc-fv-movie2" preload="none" muted playsinline loop>
+        <source src="assets/fv_loop_4k.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <div class="fv-overlay" aria-hidden="true">
+      <img class="particle" src="assets/fv_hologram.webp" alt="">
+    </div>
+
+    <!-- Top-Left Editorial Title (p3re.jp/en/ .fv-text style) -->
+    <header class="fv-text" aria-label="Profile of Hailuo">
+      <div class="fv-text-lines" aria-hidden="true">
+        <span class="fv-line fv-line-sub" data-chars="Profile of">Profile of</span>
+        <span class="fv-line fv-line-main" data-chars="Hailuo">Hailuo</span>
+      </div>
+      <svg class="fv-slashes" viewBox="0 0 48 86" fill="none" aria-hidden="true">
+        <line class="fv-slash fv-slash-1" x1="4" y1="82" x2="35" y2="4.5" stroke="#05070b" stroke-width="1.8" stroke-linecap="square" />
+        <line class="fv-slash fv-slash-2" x1="15" y1="82" x2="43" y2="12" stroke="#05070b" stroke-width="1.35" stroke-linecap="square" />
+      </svg>
+    </header>
+
+    <!-- Right-Side 3-Item Persona 3 Reload In-Game Menu -->
+    <nav class="p3r-menu" aria-label="Main Menu">
+      <ul class="p3r-menu-list">
+        <li class="p3r-menu-row p3r-row-blog">
+          <a class="p3r-item" href="https://blog.hailuo4ever.com" data-index="0" data-key="blog" data-transition="external" data-subtitle="blog.hailuo4ever.com">
+            <span class="p3r-item-inner">
+              <span class="p3r-wedge-pink" aria-hidden="true"></span>
+              <span class="p3r-wedge-white" aria-hidden="true"></span>
+              <span class="p3r-label-wrap p3r-label-wrap-base">
+                <span class="p3r-label">Blog</span>
+              </span>
+              <span class="p3r-label-wrap p3r-label-wrap-red" aria-hidden="true">
+                <span class="p3r-label">Blog</span>
+              </span>
+            </span>
+          </a>
+        </li>
+        <li class="p3r-menu-row p3r-row-projects">
+          <a class="p3r-item" href="#projects" data-index="1" data-key="projects">
+            <span class="p3r-item-inner">
+              <span class="p3r-wedge-pink" aria-hidden="true"></span>
+              <span class="p3r-wedge-white" aria-hidden="true"></span>
+              <span class="p3r-label-wrap p3r-label-wrap-base">
+                <span class="p3r-label">Projects</span>
+              </span>
+              <span class="p3r-label-wrap p3r-label-wrap-red" aria-hidden="true">
+                <span class="p3r-label">Projects</span>
+              </span>
+            </span>
+          </a>
+        </li>
+        <li class="p3r-menu-row p3r-row-link">
+          <a class="p3r-item" href="#link" data-index="2" data-key="link">
+            <span class="p3r-item-inner">
+              <span class="p3r-wedge-pink" aria-hidden="true"></span>
+              <span class="p3r-wedge-white" aria-hidden="true"></span>
+              <span class="p3r-label-wrap p3r-label-wrap-base">
+                <span class="p3r-label">Link</span>
+              </span>
+              <span class="p3r-label-wrap p3r-label-wrap-red" aria-hidden="true">
+                <span class="p3r-label">Link</span>
+              </span>
+            </span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </main>
+
+  <!-- Official p3re.jp/en/ S.E.E.S. Characters-Style Projects Showcase + Detail View -->
+  <section id="p3r-projects" class="p3r-projects" aria-label="Projects" aria-hidden="true">
+    <!-- Top-Right Transparent Back Arrow -->
+    <button type="button" class="p3r-proj-back" aria-label="Back to Main Menu" title="Back (ESC)">
+      <svg class="p3r-proj-back-arrow" viewBox="0 0 36 28" fill="none" aria-hidden="true">
+        <path d="M15 4L5 14L15 24" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" />
+        <line x1="6.5" y1="14" x2="32" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+      </svg>
+    </button>
+
+    <!-- Main 2-Zone Stage matching p3re.jp/en/ S.E.E.S. layout -->
+    <div class="p3r-sees-layout">
+      <!-- Left Editorial Column ("PROJECTS" in Cormorant Garamond + Urbanist Copy) -->
+      <header class="p3r-sees-intro">
+        <h2 class="p3r-sees-heading">PROJECTS.</h2>
+        <div class="p3r-sees-copy">
+          <p>Selected works and experiments crafted along the way.</p>
+          <p>Code, interfaces, and tools forged through curiosity.</p>
+          <p>Select any project to view details and its repository.</p>
+        </div>
+
+        <div class="p3r-sees-controls">
+          <button type="button" class="p3r-sees-nav-btn p3r-sees-prev" aria-label="Previous Project">
+            <svg viewBox="0 0 24 18" fill="none" aria-hidden="true">
+              <path d="M9 2L2 9L9 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+              <line x1="3" y1="9" x2="22" y2="9" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+            </svg>
+          </button>
+          <span class="p3r-sees-counter">01 / 04</span>
+          <button type="button" class="p3r-sees-nav-btn p3r-sees-next" aria-label="Next Project">
+            <svg viewBox="0 0 24 18" fill="none" aria-hidden="true">
+              <path d="M15 2L22 9L15 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+              <line x1="21" y1="9" x2="2" y2="9" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Right Horizontal Card Track (Active Pure White Card + Peeking Blue-Tinted Cards) -->
+      <div class="p3r-sees-gallery-wrap">
+        <div class="p3r-sees-track" role="list" aria-label="Project Cards"></div>
+      </div>
+    </div>
+
+    <!-- Project Detail Overlay (Opens when clicking a project card) -->
+    <div id="p3r-proj-detail" class="p3r-detail-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="p3r-detail-title">
+      <div class="p3r-detail-backdrop"></div>
+
+      <article class="p3r-detail-sheet">
+        <button type="button" class="p3r-detail-close" aria-label="Back to Projects" title="Back (ESC)">
+          <svg class="p3r-detail-close-arrow" viewBox="0 0 36 28" fill="none" aria-hidden="true">
+            <path d="M15 4L5 14L15 24" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" />
+            <line x1="6.5" y1="14" x2="32" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+          </svg>
+        </button>
+
+        <div class="p3r-detail-grid">
+          <!-- Left Visual Showcase Panel -->
+          <div class="p3r-detail-visual">
+            <div class="p3r-detail-visual-inner">
+              <img class="p3r-detail-cover" src="" alt="" hidden>
+              <div class="p3r-detail-art">
+                <span class="p3r-detail-art-shard p3r-detail-art-shard-1" aria-hidden="true"></span>
+                <span class="p3r-detail-art-shard p3r-detail-art-shard-2" aria-hidden="true"></span>
+                <span class="p3r-detail-art-watermark" aria-hidden="true">01</span>
+                <div class="p3r-detail-art-meta">
+                  <span class="p3r-detail-art-index">PROJECT 01</span>
+                  <span class="p3r-detail-art-slug">Hailuo4ever</span>
+                </div>
+                <svg class="p3r-detail-art-slashes" viewBox="0 0 54 96" fill="none" aria-hidden="true">
+                  <line x1="6" y1="92" x2="39" y2="5" stroke="#029eeb" stroke-width="1.8" stroke-linecap="square" />
+                  <line x1="18" y1="92" x2="49" y2="14" stroke="#1d384a" stroke-width="1.2" stroke-linecap="square" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="p3r-detail-switcher">
+              <button type="button" class="p3r-detail-step p3r-detail-prev" aria-label="Previous Project">← Prev</button>
+              <span class="p3r-detail-step-counter">01 / 04</span>
+              <button type="button" class="p3r-detail-step p3r-detail-next" aria-label="Next Project">Next →</button>
+            </div>
+          </div>
+
+          <!-- Right Editorial Content & GitHub Repository Launch -->
+          <div class="p3r-detail-body">
+            <div class="p3r-detail-body-inner">
+              <div class="p3r-detail-kicker-row">
+                <span class="p3r-detail-kicker">PROJECT // 01</span>
+                <span class="p3r-detail-badges"></span>
+              </div>
+
+              <div class="p3r-detail-title-row">
+                <h3 id="p3r-detail-title" class="p3r-detail-title"></h3>
+                <svg class="p3r-detail-slashes" viewBox="0 0 36 60" fill="none" aria-hidden="true">
+                  <line x1="4" y1="56" x2="25" y2="4" stroke="#1d384a" stroke-width="1.6" stroke-linecap="square" />
+                  <line x1="13" y1="56" x2="32" y2="11" stroke="#029eeb" stroke-width="1.2" stroke-linecap="square" />
+                </svg>
+              </div>
+
+              <div class="p3r-detail-rule" aria-hidden="true"></div>
+
+              <p class="p3r-detail-summary"></p>
+
+              <div class="p3r-detail-tags" hidden></div>
+              <ul class="p3r-detail-highlights" hidden></ul>
+
+              <div class="p3r-detail-repo-section">
+                <div class="p3r-detail-repo-label">
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+                  </svg>
+                  <span class="p3r-detail-repo-path"></span>
+                </div>
+
+                <div class="p3r-detail-actions">
+                  <a class="p3r-detail-github-btn" href="https://github.com">
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+                    </svg>
+                    <span>Open on GitHub</span>
+                    <span class="p3r-detail-btn-arrow" aria-hidden="true">→</span>
+                  </a>
+                  <span class="p3r-detail-extra-links"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Official p3re.jp/en/ S.E.E.S.-Style Links Showcase (Direct Platform Jump) -->
+  <section id="p3r-links" class="p3r-links" aria-label="Links" aria-hidden="true">
+    <button type="button" class="p3r-proj-back" aria-label="Back to Main Menu" title="Back (ESC)">
+      <svg class="p3r-proj-back-arrow" viewBox="0 0 36 28" fill="none" aria-hidden="true">
+        <path d="M15 4L5 14L15 24" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" />
+        <line x1="6.5" y1="14" x2="32" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+      </svg>
+    </button>
+
+    <div class="p3r-sees-layout">
+      <header class="p3r-sees-intro">
+        <h2 class="p3r-sees-heading">LINKS.</h2>
+        <div class="p3r-sees-copy">
+          <p>Places around the web where you can find me.</p>
+          <p>Code repositories, competitive programming, videos, and gaming.</p>
+          <p>Select any platform card to jump straight there.</p>
+        </div>
+
+        <div class="p3r-sees-controls">
+          <button type="button" class="p3r-sees-nav-btn p3r-sees-prev" aria-label="Previous Link">
+            <svg viewBox="0 0 24 18" fill="none" aria-hidden="true">
+              <path d="M9 2L2 9L9 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+              <line x1="3" y1="9" x2="22" y2="9" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+            </svg>
+          </button>
+          <span class="p3r-sees-counter">01 / 06</span>
+          <button type="button" class="p3r-sees-nav-btn p3r-sees-next" aria-label="Next Link">
+            <svg viewBox="0 0 24 18" fill="none" aria-hidden="true">
+              <path d="M15 2L22 9L15 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+              <line x1="21" y1="9" x2="2" y2="9" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="p3r-sees-gallery-wrap">
+        <div class="p3r-sees-track" role="list" aria-label="Platform Link Cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Persona 3 Reload Multi-Mode Transition Overlay (Ocean / Prism / Link) -->
+  <div id="p3r-transition" class="p3r-transition" aria-hidden="true">
+    <canvas class="p3r-tr-canvas p3r-tr-canvas-bg"></canvas>
+
+    <!-- Mode 1: Ocean Splash Cut-In (Blog) -->
+    <div class="p3r-tr-watermark" aria-hidden="true">
+      <span class="p3r-tr-watermark-text">Blog</span>
+    </div>
+
+    <div class="p3r-tr-cutin" aria-hidden="true">
+      <div class="p3r-tr-ribbon-bg"></div>
+      <div class="p3r-tr-content">
+        <div class="p3r-tr-title-row">
+          <div class="p3r-tr-title-box">
+            <span class="p3r-tr-wedge-pink"></span>
+            <span class="p3r-tr-wedge-white"></span>
+            <span class="p3r-tr-word-wrap p3r-tr-word-base">
+              <span class="p3r-tr-word">Blog</span>
+            </span>
+            <span class="p3r-tr-word-wrap p3r-tr-word-red">
+              <span class="p3r-tr-word">Blog</span>
+            </span>
+          </div>
+          <svg class="p3r-tr-slashes" viewBox="0 0 54 96" fill="none">
+            <line class="p3r-tr-slash p3r-tr-slash-1" x1="6" y1="92" x2="39" y2="5" stroke="#93f4ff" stroke-width="2.4" stroke-linecap="square" />
+            <line class="p3r-tr-slash p3r-tr-slash-2" x1="18" y1="92" x2="49" y2="14" stroke="#ffffff" stroke-width="1.75" stroke-linecap="square" />
+          </svg>
+        </div>
+        <div class="p3r-tr-meta">
+          <span class="p3r-tr-diamond"></span>
+          <span class="p3r-tr-tag">Diving to</span>
+          <span class="p3r-tr-url">blog.hailuo4ever.com</span>
+          <span class="p3r-tr-progress"><span class="p3r-tr-progress-fill"></span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode 2: Prism Fracture & Diamond Mosaic Cut-In (Projects -> GitHub) -->
+    <div class="p3r-tr-prism-watermark" aria-hidden="true">
+      <span class="p3r-tr-prism-watermark-text">GitHub</span>
+    </div>
+
+    <div class="p3r-tr-prism-cutin" aria-hidden="true">
+      <div class="p3r-tr-prism-frame">
+        <span class="p3r-tr-prism-corner-tl"></span>
+        <span class="p3r-tr-prism-corner-br"></span>
+
+        <div class="p3r-tr-prism-top">
+          <div class="p3r-tr-prism-brand">
+            <span class="p3r-tr-prism-icon">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+              </svg>
+            </span>
+            <span class="p3r-tr-prism-tag">GitHub Repository</span>
+          </div>
+          <span class="p3r-tr-prism-index">REPO // 01</span>
+        </div>
+
+        <div class="p3r-tr-prism-title-wrap">
+          <span class="p3r-tr-prism-title-slice"></span>
+          <div class="p3r-tr-prism-title">Project</div>
+        </div>
+
+        <div class="p3r-tr-prism-bottom">
+          <div class="p3r-tr-prism-repo-row">
+            <span class="p3r-tr-prism-url">github.com</span>
+            <span class="p3r-tr-prism-status">
+              <span class="p3r-tr-prism-dot"></span>
+              <span>Link Locked</span>
+            </span>
+          </div>
+          <div class="p3r-tr-prism-gauge">
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 0"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 1"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 2"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 3"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 4"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 5"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 6"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 7"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 8"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 9"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 10"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 11"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 12"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 13"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 14"></span>
+            <span class="p3r-tr-prism-seg" style="--seg-idx: 15"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode 3: Social Link / Arcana Panel Cut-In (Links -> Platform) -->
+    <div class="p3r-tr-link-watermark" aria-hidden="true">
+      <span class="p3r-tr-link-watermark-text">Link</span>
+    </div>
+
+    <div class="p3r-tr-link-cutin" aria-hidden="true">
+      <div class="p3r-tr-link-card">
+        <div class="p3r-tr-link-head">
+          <span>Social Link</span>
+          <span class="p3r-tr-link-index">LINK // 01</span>
+        </div>
+
+        <div class="p3r-tr-link-main">
+          <div class="p3r-tr-link-emblem">
+            <span class="p3r-tr-link-emblem-bg"></span>
+            <span class="p3r-tr-link-icon-slot"></span>
+          </div>
+
+          <div class="p3r-tr-link-text-col">
+            <div class="p3r-tr-link-title-row">
+              <span class="p3r-tr-link-title">GitHub</span>
+              <svg class="p3r-tr-link-slashes" viewBox="0 0 36 60" fill="none">
+                <line x1="4" y1="56" x2="25" y2="4" stroke="#1d384a" stroke-width="1.6" stroke-linecap="square" />
+                <line x1="13" y1="56" x2="32" y2="11" stroke="#029eeb" stroke-width="1.2" stroke-linecap="square" />
+              </svg>
+            </div>
+            <span class="p3r-tr-link-url">github.com</span>
+          </div>
+        </div>
+
+        <div class="p3r-tr-link-bar">
+          <span class="p3r-tr-link-bar-fill"></span>
+        </div>
+      </div>
+    </div>
+
+    <canvas class="p3r-tr-canvas p3r-tr-canvas-fg"></canvas>
+
+    <!-- Final Veils -->
+    <div class="p3r-tr-veil" aria-hidden="true">
+      <p class="p3r-tr-veil-title">Blog</p>
+      <p class="p3r-tr-veil-sub">blog.hailuo4ever.com</p>
+      <div class="p3r-tr-veil-bar"></div>
+    </div>
+
+    <div class="p3r-tr-prism-veil" aria-hidden="true">
+      <div class="p3r-tr-prism-veil-icon">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+        </svg>
+      </div>
+      <p class="p3r-tr-prism-veil-title">Project</p>
+      <p class="p3r-tr-prism-veil-sub">github.com</p>
+      <div class="p3r-tr-prism-veil-bar"></div>
+    </div>
+
+    <div class="p3r-tr-link-veil" aria-hidden="true">
+      <p class="p3r-tr-link-veil-title">Link</p>
+      <p class="p3r-tr-link-veil-sub">connecting</p>
+      <div class="p3r-tr-link-veil-bar"></div>
+    </div>
+  </div>
+
+  <script src="js/projects-data.js?v=1.0.2"></script>
+  <script src="js/links-data.js?v=1.0.2"></script>
+  <script src="js/transition.js?v=1.0.0"></script>
+  <script src="js/projects.js?v=1.0.0"></script>
+  <script src="js/links.js?v=1.0.2"></script>
+  <script src="js/main.js?v=1.0.0"></script>
+</body>
+</html>

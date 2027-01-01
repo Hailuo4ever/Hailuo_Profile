@@ -1,0 +1,1361 @@
+/* ==========================================================================
+   Persona 3 Reload — Menu Confirm & Cel-Shaded Water Jump Transition
+   Matches the exact graphic grammar of:
+   - P3R Pause Menu (Archivo 900 Italic, pointed white/pink wedge, crimson clip)
+   - Official fv_intro_4k.mp4 cel-shaded water splash & anime bubbles
+   - Official p3re.jp/en/ #loading bookend veil (Cormorant Garamond + Urbanist)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Hero & Menu Exit States (Triggered on Confirm)
+   -------------------------------------------------------------------------- */
+.fv.is-transitioning .fv-movie {
+  transform: scale(1.11) translate3d(-1.6%, 1.2%, 0);
+  filter: saturate(1.22) contrast(1.08) brightness(1.06);
+  transition:
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 420ms ease-out;
+  will-change: transform, filter;
+}
+
+.fv.is-transitioning .fv-overlay {
+  opacity: 0;
+  transform: scale(1.16) translate3d(-2%, -2%, 0);
+  transition:
+    opacity 320ms ease-out,
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fv.is-transitioning .fv-text {
+  opacity: 0;
+  transform: translate3d(-38px, -18px, 0);
+  transition:
+    opacity 260ms cubic-bezier(0.4, 0, 1, 1),
+    transform 300ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Unselected menu items streak away along their slanted P3R axes */
+.p3r-menu.is-exiting .p3r-menu-row:not(.is-chosen-row) {
+  opacity: 0;
+  transform: translate3d(140px, -44px, 0) rotate(var(--row-rot, -11deg)) scale(0.86);
+  transition:
+    opacity 210ms cubic-bezier(0.4, 0, 1, 1),
+    transform 280ms cubic-bezier(0.4, 0, 1, 1);
+  transition-delay: 25ms;
+}
+
+/* Chosen menu row kicks sharply forward with kinetic flash, then slashes off */
+.p3r-menu.is-exiting .p3r-menu-row.is-chosen-row {
+  z-index: 25;
+  transition:
+    opacity 220ms ease-in 190ms,
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p3r-menu.is-exiting .p3r-menu-row.is-chosen-row.is-chosen-exit {
+  opacity: 0;
+  transform: translate3d(calc(var(--row-x, 0) + 120px), -34px, 0)
+    rotate(var(--row-rot, -11deg)) scale(1.06);
+}
+
+.p3r-menu.is-exiting .p3r-item.is-chosen {
+  transform: scale(1.24, 1.34) translate3d(0.11em, -0.04em, 0);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* P3R Confirm impact: pure jet-black letters on blazing white wedge */
+.p3r-menu.is-exiting .p3r-item.is-chosen .p3r-label-wrap-base {
+  color: #05070b;
+}
+
+.p3r-menu.is-exiting .p3r-item.is-chosen .p3r-label-wrap-red {
+  opacity: 0;
+  transition: opacity 45ms linear;
+}
+
+.p3r-menu.is-exiting .p3r-item.is-chosen .p3r-wedge-white {
+  opacity: 1;
+  background: #ffffff;
+  filter: drop-shadow(0 0 18px rgba(147, 244, 255, 0.9));
+  transform: scale(1.08, 1.04);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes p3r-confirm-pink-burst {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  45% {
+    opacity: 0.95;
+    transform: translate3d(0.14em, -0.08em, 0) scale(1.22, 1.28);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0.28em, -0.15em, 0) scale(1.42, 1.36);
+  }
+}
+
+.p3r-menu.is-exiting .p3r-item.is-chosen .p3r-wedge-pink {
+  opacity: 1;
+  animation: p3r-confirm-pink-burst 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* --------------------------------------------------------------------------
+   2. Fullscreen Transition Overlay Container
+   -------------------------------------------------------------------------- */
+.p3r-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  overflow: hidden;
+  contain: layout style;
+}
+
+.p3r-transition.is-active {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.p3r-tr-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.p3r-tr-canvas-bg {
+  z-index: 1;
+}
+
+.p3r-tr-canvas-fg {
+  z-index: 4;
+}
+
+/* --------------------------------------------------------------------------
+   3. Oversized P3R Sea-of-Souls Background Watermark (Sub-Menu Signature)
+   -------------------------------------------------------------------------- */
+.p3r-tr-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+.p3r-tr-watermark-text {
+  display: inline-block;
+  font-family: "FOT-NewRodin Pro", "NewRodin Pro", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(9.5rem, 25vw, 26rem);
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(147, 244, 255, 0.09);
+  -webkit-text-stroke: 2px rgba(147, 244, 255, 0.22);
+  transform: translate3d(-10%, 6%, 0) rotate(-11deg) skewX(-5deg) scale(1.08);
+  transition: transform 1700ms cubic-bezier(0.12, 0.65, 0.25, 1);
+  will-change: transform, opacity;
+}
+
+.p3r-transition.is-cutin .p3r-tr-watermark {
+  opacity: 1;
+}
+
+.p3r-transition.is-cutin .p3r-tr-watermark-text {
+  transform: translate3d(6%, -2%, 0) rotate(-11deg) skewX(-5deg) scale(1);
+}
+
+.p3r-transition.is-sealing .p3r-tr-watermark {
+  opacity: 0;
+  transition: opacity 150ms ease-in;
+}
+
+/* --------------------------------------------------------------------------
+   4. Slanted P3R Destination Cut-In Ribbon ("BLOG" + "blog.hailuo4ever.com")
+   -------------------------------------------------------------------------- */
+.p3r-tr-cutin {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-8vw, 4vh, 0) rotate(-11deg) scale(0.94);
+  transition:
+    opacity 150ms ease-out,
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.p3r-transition.is-cutin .p3r-tr-cutin {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(-11deg) scale(1);
+}
+
+.p3r-transition.is-sealing .p3r-tr-cutin {
+  opacity: 0;
+  transform: translate3d(14vw, -4vh, 0) rotate(-11deg) scale(1.05);
+  transition:
+    opacity 160ms ease-in,
+    transform 220ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Full-bleed angled jet-black kinetic backing stripe behind the cut-in */
+.p3r-tr-ribbon-bg {
+  position: absolute;
+  left: -18vw;
+  right: -18vw;
+  height: clamp(5.8rem, 12vw, 10.8rem);
+  background: linear-gradient(
+    90deg,
+    rgba(5, 7, 11, 0) 0%,
+    rgba(5, 7, 11, 0.92) 16%,
+    rgba(5, 7, 11, 0.96) 84%,
+    rgba(5, 7, 11, 0) 100%
+  );
+  clip-path: polygon(0% 10%, 100% 0%, 100% 90%, 0% 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.p3r-tr-ribbon-bg::before,
+.p3r-tr-ribbon-bg::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.p3r-tr-ribbon-bg::before {
+  top: 0;
+  background: linear-gradient(90deg, transparent 5%, #93f4ff 24%, #ffffff 55%, #029eeb 85%, transparent 98%);
+}
+
+.p3r-tr-ribbon-bg::after {
+  bottom: 0;
+  background: linear-gradient(90deg, transparent 5%, #ff4fb8 28%, #93f4ff 72%, transparent 96%);
+}
+
+.p3r-transition.is-cutin .p3r-tr-ribbon-bg {
+  transform: scaleX(1);
+}
+
+/* Cut-in foreground content group */
+.p3r-tr-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.45rem, 1vw, 0.85rem);
+  padding: 0 24px;
+}
+
+.p3r-tr-title-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.5rem, 1.3vw, 1.15rem);
+}
+
+.p3r-tr-title-box {
+  position: relative;
+  display: inline-block;
+  font-size: clamp(4.1rem, 9.6vw, 9.4rem);
+  --cutin-wedge: polygon(0% 78%, 100% 4%, 89% 84%, 2% 81%);
+  --cutin-wedge-pink: polygon(0% 78%, 100% 4%, 88.5% 83%, 2% 80.5%);
+}
+
+.p3r-tr-wedge-pink {
+  position: absolute;
+  inset: -4% -5% -4% -5%;
+  z-index: 0;
+  background: linear-gradient(100deg, #ff4fb8 0%, #ff79d0 60%, #ff9be0 100%);
+  clip-path: polygon(0% 78%, 2% 78%, 2% 80.5%, 0% 80.5%);
+  opacity: 0;
+  transition:
+    clip-path 260ms cubic-bezier(0.16, 1, 0.3, 1) 40ms,
+    opacity 120ms ease 40ms;
+  will-change: clip-path, opacity;
+}
+
+.p3r-tr-wedge-white {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #ffffff;
+  clip-path: polygon(0% 78%, 2% 78%, 2% 81%, 0% 81%);
+  opacity: 0;
+  transition:
+    clip-path 240ms cubic-bezier(0.16, 1, 0.3, 1) 20ms,
+    opacity 100ms ease 20ms;
+  will-change: clip-path, opacity;
+}
+
+.p3r-transition.is-cutin .p3r-tr-wedge-pink {
+  opacity: 0.96;
+  clip-path: var(--cutin-wedge-pink);
+  animation: p3r-pink-pulse 1.6s ease-in-out 260ms infinite;
+}
+
+.p3r-transition.is-cutin .p3r-tr-wedge-white {
+  opacity: 1;
+  clip-path: var(--cutin-wedge);
+}
+
+.p3r-tr-word-wrap {
+  display: inline-block;
+  padding: 0.12em 0.42em 0.08em 0.28em;
+}
+
+.p3r-tr-word-base {
+  position: relative;
+  z-index: 2;
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(2, 158, 235, 0.45);
+}
+
+.p3r-tr-word-red {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: #e31c16;
+  clip-path: polygon(0% 78%, 2% 78%, 2% 81%, 0% 81%);
+  opacity: 0;
+  transition:
+    clip-path 240ms cubic-bezier(0.16, 1, 0.3, 1) 20ms,
+    opacity 100ms ease 20ms;
+  will-change: clip-path, opacity;
+}
+
+.p3r-transition.is-cutin .p3r-tr-word-red {
+  opacity: 1;
+  clip-path: var(--cutin-wedge);
+}
+
+.p3r-tr-word {
+  display: inline-block;
+  font-family: "FOT-NewRodin Pro", "NewRodin Pro", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 1em;
+  line-height: 0.85;
+  letter-spacing: -0.052em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skewX(-5deg);
+}
+
+/* Signature parallel P3R slashes matching top-left .fv-slashes */
+.p3r-tr-slashes {
+  width: clamp(30px, 4.2vw, 56px);
+  height: clamp(54px, 7.8vw, 104px);
+  overflow: visible;
+  flex-shrink: 0;
+  margin-bottom: 0.35rem;
+}
+
+.p3r-tr-slash {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 120ms ease;
+}
+
+.p3r-tr-slash-1 {
+  transition-delay: 80ms;
+}
+
+.p3r-tr-slash-2 {
+  transition-delay: 140ms;
+}
+
+.p3r-transition.is-cutin .p3r-tr-slash {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+/* Crisp destination plate underneath the wedge */
+.p3r-tr-meta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.72em;
+  padding: 0.38em 1.2em 0.42em 1.05em;
+  background: rgba(5, 7, 11, 0.94);
+  border-left: 4px solid #93f4ff;
+  filter: drop-shadow(5px 5px 0 rgba(2, 158, 235, 0.42));
+  clip-path: polygon(0% 0%, 100% 0%, 96.5% 100%, 0% 100%);
+  transform: translate3d(-24px, 0, 0);
+  opacity: 0;
+  transition:
+    opacity 200ms ease-out 110ms,
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1) 110ms;
+  will-change: transform, opacity;
+}
+
+.p3r-transition.is-cutin .p3r-tr-meta {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.p3r-tr-diamond {
+  width: 0.52em;
+  height: 0.52em;
+  background: #93f4ff;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(147, 244, 255, 0.8);
+}
+
+.p3r-tr-tag {
+  font-family: "Urbanist", sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.72rem, 1.05vw, 0.95rem);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #7ae9ff;
+}
+
+.p3r-tr-url {
+  font-family: "Urbanist", sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.84rem, 1.3vw, 1.15rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+/* Fast electric cyan progress sweep along bottom of destination plate */
+.p3r-tr-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(147, 244, 255, 0.2);
+  overflow: hidden;
+}
+
+.p3r-tr-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #029eeb 0%, #93f4ff 70%, #ffffff 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1420ms cubic-bezier(0.25, 0.85, 0.35, 1) 110ms;
+}
+
+.p3r-transition.is-cutin .p3r-tr-progress-fill {
+  transform: scaleX(1);
+}
+
+/* --------------------------------------------------------------------------
+   5. Final Clean White/Azure Handoff Veil (Bookends #loading During Navigation)
+   -------------------------------------------------------------------------- */
+@keyframes p3r-veil-wave-pulse {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+.p3r-tr-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.p3r-transition.is-veiled .p3r-tr-veil {
+  opacity: 1;
+}
+
+.p3r-tr-veil-title {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-size: clamp(2.1rem, 3.6vw, 3.2rem);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: #1d384a;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 240ms ease-out 60ms,
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
+}
+
+.p3r-tr-veil-sub {
+  font-family: "Urbanist", sans-serif;
+  font-size: clamp(0.82rem, 1.1vw, 0.98rem);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: #3a607a;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 240ms ease-out 100ms,
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1) 100ms;
+}
+
+.p3r-tr-veil-bar {
+  position: relative;
+  width: min(180px, 42vw);
+  height: 2px;
+  background: rgba(2, 158, 235, 0.2);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms ease-out 110ms;
+}
+
+.p3r-tr-veil-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, #029eeb, #93f4ff, transparent);
+  animation: p3r-veil-wave-pulse 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.p3r-transition.is-veiled .p3r-tr-veil-title,
+.p3r-transition.is-veiled .p3r-tr-veil-sub,
+.p3r-transition.is-veiled .p3r-tr-veil-bar {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* --------------------------------------------------------------------------
+   5.5 Distinct P3R "PRISM FRACTURE" Mode (Projects -> GitHub Transition)
+       Visually distinct from Blog's ocean splash:
+       - Midnight Navy & Electric Cyan faceted glass aesthetic
+       - Asymmetric clipped glass-shard card with GitHub mark & 16-block gauge
+       - Interlocking diagonal shutter blades -> GitHub-native #0d1117 veil
+   -------------------------------------------------------------------------- */
+.p3r-transition.mode-ocean .p3r-tr-prism-watermark,
+.p3r-transition.mode-ocean .p3r-tr-prism-cutin,
+.p3r-transition.mode-ocean .p3r-tr-prism-veil,
+.p3r-transition.mode-ocean .p3r-tr-link-watermark,
+.p3r-transition.mode-ocean .p3r-tr-link-cutin,
+.p3r-transition.mode-ocean .p3r-tr-link-veil {
+  display: none;
+}
+
+.p3r-transition.mode-prism .p3r-tr-watermark,
+.p3r-transition.mode-prism .p3r-tr-cutin,
+.p3r-transition.mode-prism .p3r-tr-veil,
+.p3r-transition.mode-prism .p3r-tr-link-watermark,
+.p3r-transition.mode-prism .p3r-tr-link-cutin,
+.p3r-transition.mode-prism .p3r-tr-link-veil {
+  display: none;
+}
+
+.p3r-transition.mode-link .p3r-tr-watermark,
+.p3r-transition.mode-link .p3r-tr-cutin,
+.p3r-transition.mode-link .p3r-tr-veil,
+.p3r-transition.mode-link .p3r-tr-prism-watermark,
+.p3r-transition.mode-link .p3r-tr-prism-cutin,
+.p3r-transition.mode-link .p3r-tr-prism-veil {
+  display: none;
+}
+
+.p3r-projects.is-prism-exiting {
+  transform: scale(0.96);
+  filter: brightness(0.65) saturate(1.15);
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms ease-out;
+}
+
+/* Oversized Midnight Prism Watermark */
+.p3r-tr-prism-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+.p3r-tr-prism-watermark-text {
+  display: inline-block;
+  font-family: "FOT-NewRodin Pro", "NewRodin Pro", "Archivo", sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(7.5rem, 21vw, 22rem);
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(0, 229, 255, 0.045);
+  -webkit-text-stroke: 1.5px rgba(147, 244, 255, 0.16);
+  transform: translate3d(8%, -4%, 0) rotate(-6deg) skewX(-5deg) scale(1.06);
+  transition: transform 1700ms cubic-bezier(0.12, 0.65, 0.25, 1);
+  will-change: transform, opacity;
+}
+
+.p3r-transition.mode-prism.is-cutin .p3r-tr-prism-watermark {
+  opacity: 1;
+}
+
+.p3r-transition.mode-prism.is-cutin .p3r-tr-prism-watermark-text {
+  transform: translate3d(-5%, 2%, 0) rotate(-6deg) skewX(-5deg) scale(1);
+}
+
+.p3r-transition.mode-prism.is-sealing .p3r-tr-prism-watermark {
+  opacity: 0;
+  transition: opacity 140ms ease-in;
+}
+
+/* Framed Glass-Shard Cut-In Container */
+.p3r-tr-prism-cutin {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.92);
+  transition:
+    opacity 180ms ease-out,
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.p3r-transition.mode-prism.is-cutin .p3r-tr-prism-cutin {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.p3r-transition.mode-prism.is-sealing .p3r-tr-prism-cutin {
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 160ms ease-in,
+    transform 200ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes p3r-prism-sheen {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-24deg);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-24deg);
+  }
+}
+
+.p3r-tr-prism-frame {
+  position: relative;
+  width: min(760px, 92vw);
+  padding: clamp(26px, 3.8vw, 42px) clamp(26px, 4.2vw, 48px);
+  background: linear-gradient(145deg, rgba(5, 13, 38, 0.94) 0%, rgba(3, 8, 24, 0.96) 100%);
+  border: 1px solid rgba(0, 229, 255, 0.48);
+  clip-path: polygon(24px 0%, 100% 0%, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0% 100%, 0% 24px);
+  transform: rotate(-3deg);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.62),
+    inset 0 0 42px rgba(2, 158, 235, 0.14);
+  overflow: hidden;
+}
+
+/* Sweeping glass refraction sheen across the prism frame */
+.p3r-tr-prism-frame::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(147, 244, 255, 0.14) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-140%, 0, 0) skewX(-24deg);
+  pointer-events: none;
+}
+
+.p3r-transition.mode-prism.is-cutin .p3r-tr-prism-frame::before {
+  animation: p3r-prism-sheen 1.55s cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+}
+
+/* Glowing Cyan & Magenta Tactical Corner Brackets */
+.p3r-tr-prism-corner-tl,
+.p3r-tr-prism-corner-br {
+  position: absolute;
+  pointer-events: none;
+}
+
+.p3r-tr-prism-corner-tl {
+  top: 0;
+  left: 24px;
+  width: 110px;
+  height: 4px;
+  background: linear-gradient(90deg, #00e5ff, #93f4ff, transparent);
+}
+
+.p3r-tr-prism-corner-br {
+  right: 16px;
+  bottom: 14px;
+  width: 22px;
+  height: 22px;
+  border-right: 3px solid #ff4fb8;
+  border-bottom: 3px solid #ff4fb8;
+}
+
+.p3r-tr-prism-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: clamp(14px, 2vw, 22px);
+}
+
+.p3r-tr-prism-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.p3r-tr-prism-icon {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #00e5ff;
+  color: #05070b;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.65);
+  flex-shrink: 0;
+}
+
+.p3r-tr-prism-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.p3r-tr-prism-tag {
+  font-family: "Urbanist", sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.76rem, 1vw, 0.92rem);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #93f4ff;
+}
+
+.p3r-tr-prism-index {
+  font-family: "Archivo", sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(0.95rem, 1.3vw, 1.18rem);
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.78);
+  padding: 3px 12px;
+  border: 1px solid rgba(147, 244, 255, 0.35);
+  background: rgba(2, 158, 235, 0.14);
+  clip-path: polygon(8% 0%, 100% 0%, 92% 100%, 0% 100%);
+}
+
+/* Main Slanted Project Title with Cyan Highlight Slice */
+.p3r-tr-prism-title-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin-bottom: clamp(14px, 2vw, 20px);
+}
+
+.p3r-tr-prism-title-slice {
+  position: absolute;
+  left: -8px;
+  right: -12px;
+  bottom: 2px;
+  height: 36%;
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.85), rgba(2, 158, 235, 0.32));
+  clip-path: polygon(0% 55%, 100% 0%, 97% 100%, 2% 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1) 80ms;
+}
+
+.p3r-transition.mode-prism.is-cutin .p3r-tr-prism-title-slice {
+  transform: scaleX(1);
+}
+
+.p3r-tr-prism-title {
+  position: relative;
+  z-index: 1;
+  font-family: "FOT-NewRodin Pro", "NewRodin Pro", "Archivo", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(2rem, 4.8vw, 3.8rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(0, 229, 255, 0.32);
+  word-break: break-word;
+}
+
+/* Repo Path + 16-Block Segmented Tactical Telemetry Gauge */
+.p3r-tr-prism-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(147, 244, 255, 0.22);
+}
+
+.p3r-tr-prism-repo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.p3r-tr-prism-url {
+  font-family: "Urbanist", "Consolas", monospace;
+  font-weight: 700;
+  font-size: clamp(0.84rem, 1.18vw, 1.04rem);
+  letter-spacing: 0.08em;
+  color: #e9faff;
+  word-break: break-all;
+}
+
+.p3r-tr-prism-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: "Urbanist", sans-serif;
+  font-weight: 700;
+  font-size: 0.74rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #00e5ff;
+}
+
+@keyframes p3r-status-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.p3r-tr-prism-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00e5ff;
+  box-shadow: 0 0 10px #00e5ff;
+  animation: p3r-status-blink 0.9s ease-in-out infinite;
+}
+
+.p3r-tr-prism-gauge {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 5px;
+  height: 9px;
+}
+
+.p3r-tr-prism-seg {
+  display: block;
+  height: 100%;
+  background: rgba(147, 244, 255, 0.14);
+  transform: skewX(-22deg);
+  position: relative;
+  overflow: hidden;
+}
+
+.p3r-tr-prism-seg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #029eeb, #00e5ff, #ffffff);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    opacity 120ms ease-out calc(var(--seg-idx, 0) * 86ms + 90ms),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--seg-idx, 0) * 86ms + 90ms);
+}
+
+.p3r-transition.mode-prism.is-cutin .p3r-tr-prism-seg::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* Final GitHub-Native Midnight Veil (#0d1117) */
+.p3r-tr-prism-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #0d1117;
+  color: #f0f6fc;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.p3r-transition.mode-prism.is-veiled .p3r-tr-prism-veil {
+  opacity: 1;
+}
+
+.p3r-tr-prism-veil-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #93f4ff;
+  opacity: 0;
+  transform: scale(0.88);
+  transition:
+    opacity 220ms ease-out 40ms,
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1) 40ms;
+}
+
+.p3r-tr-prism-veil-icon svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+
+.p3r-tr-prism-veil-title {
+  font-family: "Archivo", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 220ms ease-out 70ms,
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1) 70ms;
+}
+
+.p3r-tr-prism-veil-sub {
+  font-family: "Urbanist", "Consolas", monospace;
+  font-size: clamp(0.82rem, 1.05vw, 0.96rem);
+  letter-spacing: 0.1em;
+  color: #7ee7ff;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition:
+    opacity 220ms ease-out 100ms,
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1) 100ms;
+}
+
+.p3r-tr-prism-veil-bar {
+  position: relative;
+  width: min(190px, 44vw);
+  height: 2px;
+  background: rgba(147, 244, 255, 0.18);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms ease-out 110ms;
+}
+
+.p3r-tr-prism-veil-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, #00e5ff, #ffffff, transparent);
+  animation: p3r-veil-wave-pulse 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.p3r-transition.mode-prism.is-veiled .p3r-tr-prism-veil-icon,
+.p3r-transition.mode-prism.is-veiled .p3r-tr-prism-veil-title,
+.p3r-transition.mode-prism.is-veiled .p3r-tr-prism-veil-sub,
+.p3r-transition.mode-prism.is-veiled .p3r-tr-prism-veil-bar {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* --------------------------------------------------------------------------
+   5.8 P3R "SOCIAL LINK / ARCANA PANEL" Mode (Links -> Platform Transition)
+       Editorial azure-and-white glass panel flip matching p3re.jp/en/
+   -------------------------------------------------------------------------- */
+.p3r-links.is-link-exiting {
+  transform: scale(0.97);
+  filter: brightness(0.92);
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms ease-out;
+}
+
+.p3r-tr-link-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
+.p3r-tr-link-watermark-text {
+  display: inline-block;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(8rem, 24vw, 24rem);
+  line-height: 0.85;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.09);
+  transform: translate3d(-4%, 0, 0) scale(1.04);
+  transition: transform 1700ms cubic-bezier(0.12, 0.65, 0.25, 1);
+}
+
+.p3r-transition.mode-link.is-cutin .p3r-tr-link-watermark {
+  opacity: 1;
+}
+
+.p3r-transition.mode-link.is-cutin .p3r-tr-link-watermark-text {
+  transform: translate3d(4%, 0, 0) scale(1);
+}
+
+.p3r-transition.mode-link.is-sealing .p3r-tr-link-watermark {
+  opacity: 0;
+  transition: opacity 150ms ease-in;
+}
+
+.p3r-tr-link-cutin {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 20px, 0) scale(0.95);
+  transition:
+    opacity 200ms ease-out,
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.p3r-transition.mode-link.is-cutin .p3r-tr-link-cutin {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.p3r-transition.mode-link.is-sealing .p3r-tr-link-cutin {
+  opacity: 0;
+  transform: translate3d(0, -18px, 0) scale(1.03);
+  transition:
+    opacity 160ms ease-in,
+    transform 200ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.p3r-tr-link-card {
+  position: relative;
+  width: min(640px, 90vw);
+  padding: clamp(28px, 4vw, 46px) clamp(28px, 4.4vw, 52px);
+  background: #ffffff;
+  color: #162e3e;
+  box-shadow: 0 28px 72px rgba(7, 32, 68, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+}
+
+.p3r-tr-link-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #0a2fb5 0%, #029eeb 60%, #93f4ff 100%);
+}
+
+.p3r-tr-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Urbanist", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #029eeb;
+}
+
+.p3r-tr-link-main {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.8vw, 30px);
+}
+
+.p3r-tr-link-emblem {
+  position: relative;
+  width: clamp(64px, 6.5vw, 84px);
+  height: clamp(64px, 6.5vw, 84px);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p3r-tr-link-emblem-bg {
+  position: absolute;
+  inset: 6px;
+  border: 1.5px solid #029eeb;
+  background: #eef8ff;
+  transform: rotate(45deg);
+}
+
+.p3r-tr-link-icon-slot {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  color: #162e3e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p3r-tr-link-icon-slot svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.p3r-tr-link-text-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.p3r-tr-link-title-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.p3r-tr-link-title {
+  font-family: "Cormorant Garamond", "PingFang SC", "Microsoft YaHei", serif;
+  font-weight: 500;
+  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+  line-height: 1;
+  color: #142a3a;
+}
+
+.p3r-tr-link-slashes {
+  width: 24px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.p3r-tr-link-url {
+  font-family: "Urbanist", "Consolas", monospace;
+  font-size: clamp(0.84rem, 1.1vw, 0.98rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #3e6078;
+  word-break: break-all;
+}
+
+.p3r-tr-link-bar {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background: rgba(2, 158, 235, 0.16);
+  overflow: hidden;
+}
+
+.p3r-tr-link-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #0a2fb5 0%, #029eeb 65%, #93f4ff 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1420ms cubic-bezier(0.22, 0.85, 0.35, 1) 110ms;
+}
+
+.p3r-transition.mode-link.is-cutin .p3r-tr-link-bar-fill {
+  transform: scaleX(1);
+}
+
+/* Final Clean White Editorial Veil for Link Handoff */
+.p3r-tr-link-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #ffffff;
+  color: #1d384a;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.p3r-transition.mode-link.is-veiled .p3r-tr-link-veil {
+  opacity: 1;
+}
+
+.p3r-tr-link-veil-title {
+  font-family: "Cormorant Garamond", "PingFang SC", Georgia, serif;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #1d384a;
+}
+
+.p3r-tr-link-veil-sub {
+  font-family: "Urbanist", sans-serif;
+  font-size: clamp(0.82rem, 1.05vw, 0.96rem);
+  letter-spacing: 0.12em;
+  color: #3a607a;
+}
+
+.p3r-tr-link-veil-bar {
+  position: relative;
+  width: min(180px, 42vw);
+  height: 2px;
+  background: rgba(2, 158, 235, 0.2);
+  overflow: hidden;
+}
+
+.p3r-tr-link-veil-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, #029eeb, #93f4ff, transparent);
+  animation: p3r-veil-wave-pulse 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+/* --------------------------------------------------------------------------
+   6. Reduced-Motion Accessibility & Mobile Tuning
+   -------------------------------------------------------------------------- */
+@media screen and (max-width: 750px) {
+  .p3r-tr-ribbon-bg {
+    height: clamp(5rem, 22vw, 7.6rem);
+  }
+
+  .p3r-tr-title-box {
+    font-size: clamp(3.3rem, 15vw, 5.4rem);
+  }
+
+  .p3r-tr-slashes {
+    width: clamp(24px, 7.5vw, 38px);
+    height: clamp(44px, 13.5vw, 68px);
+  }
+
+  .p3r-tr-meta {
+    gap: 0.5em;
+    padding: 0.34em 0.9em 0.38em 0.8em;
+  }
+
+  .p3r-tr-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+  }
+
+  .p3r-tr-url {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+  }
+
+  .p3r-tr-prism-frame {
+    padding: 22px 20px;
+    transform: rotate(-1.5deg);
+  }
+
+  .p3r-tr-prism-gauge {
+    gap: 3px;
+    height: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fv.is-transitioning .fv-movie,
+  .fv.is-transitioning .fv-overlay,
+  .fv.is-transitioning .fv-text,
+  .p3r-menu.is-exiting .p3r-menu-row,
+  .p3r-tr-cutin,
+  .p3r-tr-watermark-text,
+  .p3r-tr-ribbon-bg,
+  .p3r-tr-wedge-white,
+  .p3r-tr-wedge-pink,
+  .p3r-tr-word-red,
+  .p3r-tr-meta,
+  .p3r-tr-veil,
+  .p3r-tr-prism-cutin,
+  .p3r-tr-prism-watermark-text,
+  .p3r-tr-prism-title-slice,
+  .p3r-tr-prism-seg::after,
+  .p3r-tr-prism-veil,
+  .p3r-tr-link-cutin,
+  .p3r-tr-link-watermark-text,
+  .p3r-tr-link-bar-fill,
+  .p3r-tr-link-veil {
+    transition-duration: 160ms !important;
+    transition-delay: 0ms !important;
+    animation: none !important;
+  }
+}

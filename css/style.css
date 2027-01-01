@@ -1,0 +1,859 @@
+/* ==========================================================================
+   Persona 3 Reload — Local Typography
+   - Urbanist: Exact loading screen subtitle typeface from p3re.jp/en/
+   - Archivo 900 Italic: Heavy Neo-Grotesque closely matching FOT-NewRodin Pro UB
+   ========================================================================== */
+@font-face {
+  font-family: "Urbanist";
+  src: url("../assets/fonts/urbanist-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Urbanist";
+  src: url("../assets/fonts/urbanist-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/fonts/archivo-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/fonts/archivo-900-italic.woff2") format("woff2");
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../assets/fonts/cormorant-garamond-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../assets/fonts/cormorant-garamond-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   Base Reset
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0a2fb5;
+  color: #1d384a;
+  font-family: "Urbanist", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+/* ==========================================================================
+   1. Official p3re.jp/en/ Startup Loading Curtain & Downward Wave Animation
+   ========================================================================== */
+@keyframes move-waves {
+  0% {
+    transform: translate3d(-90px, 0, 0);
+  }
+  100% {
+    transform: translate3d(85px, 0, 0);
+  }
+}
+
+#loading {
+  background: #ffffff;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  z-index: 998;
+  opacity: 1;
+  transition: opacity 500ms ease;
+}
+
+#loading.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#loading.is-hidden {
+  display: none;
+}
+
+#loading .loading-text-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 800ms ease;
+}
+
+#loading .loading-text-box.is-fading {
+  opacity: 0;
+}
+
+#loading .loading-title {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-size: clamp(3.2rem, 5vw, 4.6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #1d384a;
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+#loading .loading-text {
+  font-family: "Urbanist", sans-serif;
+  font-size: clamp(0.95rem, 1.25vw, 1.15rem);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #1d384a;
+}
+
+#loading .wave-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #029eeb;
+  z-index: 100;
+  transform: translateY(0);
+  transition: transform 2.5s cubic-bezier(0.03, 0.1, 0.25, 1.02);
+  will-change: transform;
+}
+
+#loading .wave-box.run {
+  transform: translateY(110%);
+}
+
+/* Smart 2s-Threshold P3R Loading Indicator (Shown only when 4K preload > 2s) */
+@keyframes p3r-load-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.72);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes p3r-load-diamond-pulse {
+  0%,
+  100% {
+    transform: rotate(45deg) scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: rotate(45deg) scale(1.22);
+    opacity: 0.55;
+  }
+}
+
+#loading .loading-progress-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  color: #ffffff;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 360ms;
+}
+
+#loading .loading-progress-panel.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0ms linear 0ms;
+}
+
+#loading .loading-progress-panel.is-fading {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  transition:
+    opacity 280ms ease-in,
+    transform 280ms ease-in;
+}
+
+#loading .loading-ripples {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(260px, 60vw);
+  height: min(260px, 60vw);
+  pointer-events: none;
+}
+
+#loading .loading-ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  transform: translate(-50%, -50%) scale(0.72);
+  opacity: 0;
+}
+
+#loading .loading-progress-panel.is-visible .loading-ripple-1 {
+  animation: p3r-load-ripple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+#loading .loading-progress-panel.is-visible .loading-ripple-2 {
+  animation: p3r-load-ripple 2.4s cubic-bezier(0.16, 1, 0.3, 1) 1.2s infinite;
+}
+
+#loading .loading-progress-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+#loading .loading-progress-title {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-size: clamp(2.1rem, 4vw, 3.3rem);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+}
+
+#loading .loading-progress-slashes {
+  width: 22px;
+  height: 36px;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+#loading .loading-progress-track-wrap {
+  position: relative;
+  width: min(260px, 68vw);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+#loading .loading-progress-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+
+#loading .loading-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #93f4ff 0%, #ffffff 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+#loading .loading-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: "Urbanist", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+#loading .loading-progress-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#loading .loading-progress-diamond {
+  width: 6px;
+  height: 6px;
+  background: #ffffff;
+  transform: rotate(45deg);
+  animation: p3r-load-diamond-pulse 1.4s ease-in-out infinite;
+}
+
+#loading .loading-progress-pct {
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+#loading .wave-box .waves {
+  position: absolute;
+  top: calc(-10vh + 2px);
+  left: 0;
+  width: 100%;
+  height: calc(10vh + 2px);
+  display: block;
+}
+
+#loading .wave-box .parallax > use {
+  animation: move-waves 30s cubic-bezier(0.55, 0.5, 0.45, 0.5) infinite;
+  will-change: transform;
+}
+
+#loading .wave-box .parallax > use:nth-child(1) {
+  animation-delay: -0.5s;
+  animation-duration: 3s;
+}
+
+#loading .wave-box .parallax > use:nth-child(2) {
+  animation-delay: -1s;
+  animation-duration: 5.5s;
+}
+
+#loading .wave-box .parallax > use:nth-child(3) {
+  animation-delay: -4s;
+  animation-duration: 13s;
+}
+
+#loading .wave-box .parallax > use:nth-child(4) {
+  animation-delay: -5s;
+  animation-duration: 20s;
+}
+
+/* ==========================================================================
+   2. Official p3re.jp/en/ Makoto Yuki Underwater Hero & Hologram Overlay
+   ========================================================================== */
+.fv {
+  position: relative;
+  width: 100vw;
+  height: 100svh;
+  overflow: hidden;
+  background: #0a2fb5;
+}
+
+.fv .fv-movie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.fv .fv-movie video {
+  position: absolute;
+  top: 0;
+  left: 0 !important;
+  width: 100%;
+  height: 100.5%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 rgba(0, 0, 0, 0));
+  outline: none;
+  border: none;
+  background: transparent;
+}
+
+.fv .fv-movie #pc-fv-movie1 {
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+.fv .fv-movie #pc-fv-movie2 {
+  z-index: 1;
+  opacity: 1;
+}
+
+@keyframes p3r-hologram-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: translate3d(6px, -8px, 0) scale(1.015);
+    opacity: 0.78;
+  }
+}
+
+.fv .fv-overlay {
+  position: absolute;
+  bottom: 0;
+  left: -8%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+}
+
+.fv .fv-overlay .particle {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1000ms ease;
+  will-change: transform, opacity;
+}
+
+.fv .fv-overlay .particle.is-visible {
+  opacity: 1;
+  animation: p3r-hologram-drift 10s ease-in-out 1000ms infinite;
+}
+
+/* ==========================================================================
+   2.5 Top-Left Editorial Title ("Profile of / Hailuo" + Parallel Black Slashes)
+       Matches p3re.jp/en/ .fv-text placement, #1d384a serif ink, and staggered
+       per-character rise-in animation.
+   ========================================================================== */
+.fv-text {
+  position: absolute;
+  top: 9.5%;
+  left: 4%;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.65rem, 1.05vw, 1.05rem);
+  pointer-events: none;
+}
+
+.fv-text-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #1d384a;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+.fv-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.fv-line-sub {
+  font-size: clamp(1.35rem, 2.05vw, 2.05rem);
+  letter-spacing: 0.04em;
+  line-height: 1.06;
+  padding-left: 0.06em;
+}
+
+.fv-line-main {
+  font-size: clamp(2.85rem, 4.35vw, 4.35rem);
+  letter-spacing: 0.015em;
+  line-height: 0.9;
+  margin-top: 0.04em;
+}
+
+.fv-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 36px, 0);
+  transition:
+    opacity 500ms ease-out,
+    transform 500ms ease-out;
+  transition-delay: calc(var(--char-index, 0) * 40ms);
+  will-change: transform, opacity;
+}
+
+.fv-text.run .fv-char {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.fv-slashes {
+  width: clamp(26px, 3vw, 44px);
+  height: clamp(48px, 5.8vw, 82px);
+  overflow: visible;
+  flex-shrink: 0;
+  margin-bottom: 0.14em;
+}
+
+.fv-slash {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease;
+}
+
+.fv-slash-1 {
+  transition-delay: 460ms;
+}
+
+.fv-slash-2 {
+  transition-delay: 560ms;
+}
+
+.fv-text.run .fv-slash {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+/* ==========================================================================
+   3. Persona 3 Reload In-Game Pause Menu — Right-Side 3-Item Navigation
+      Faithful 1:1 recreation:
+      - FOT-NewRodin Pro UB / Archivo 900 Italic ALL CAPS display type
+      - Radial upward fan & organic horizontal stagger over cobalt water
+      - Alternating icy cyan (#92F4FF) & cerulean cyan (#52B4FF) unselected states
+      - Asymmetric pure-white pointed wedge + magenta/pink breathing echo
+      - Razor-sharp polygon clip-mask inversion: Jet Black (#05070B) outside
+        the white wedge, Vivid Scarlet Red (#E21B15) strictly inside the wedge
+   ========================================================================== */
+@keyframes p3r-pink-pulse {
+  0%,
+  100% {
+    transform: translate3d(-0.015em, 0.008em, 0) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(0.015em, -0.012em, 0) scale(1.018, 1.03);
+    opacity: 1;
+  }
+}
+
+.p3r-menu {
+  position: absolute;
+  z-index: 20;
+  left: 53%;
+  top: 52%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.p3r-menu.is-ready {
+  pointer-events: auto;
+}
+
+.p3r-menu-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.p3r-menu-row {
+  position: relative;
+  z-index: 2;
+  /* Tight kinetic stacking matching SKILL / ITEM / EQUIP */
+  margin-top: -0.28em;
+  font-size: clamp(3.3rem, 5.4vw, 5.5rem);
+  opacity: 0;
+  transform: translate3d(-44px, 28px, 0) rotate(var(--row-rot, -11deg));
+  transition:
+    opacity 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.p3r-menu-row:first-child {
+  margin-top: 0;
+}
+
+/* Organic radial fan & horizontal stagger radiating from Makoto Yuki */
+.p3r-row-blog {
+  --row-rot: -13deg;
+  --row-x: 0.42em;
+  --unselected-color: #93f4ff;
+  --wedge-clip: polygon(0% 78%, 100% 2%, 86% 84%, 2% 81%);
+  --wedge-pink-clip: polygon(0% 78%, 100% 2%, 86% 83%, 2% 80.5%);
+}
+
+.p3r-row-projects {
+  --row-rot: -10deg;
+  --row-x: -0.14em;
+  --unselected-color: #54b6ff;
+  --wedge-clip: polygon(0% 78%, 100% 2%, 91% 85%, 1.5% 81%);
+  --wedge-pink-clip: polygon(0% 78%, 100% 2%, 90.5% 84%, 2% 80.5%);
+}
+
+.p3r-row-link {
+  --row-rot: -6.5deg;
+  --row-x: 0.34em;
+  --unselected-color: #8df1ff;
+  --wedge-clip: polygon(0% 78%, 100% 2%, 86% 84%, 2% 81%);
+  --wedge-pink-clip: polygon(0% 78%, 100% 2%, 86% 83%, 2% 80.5%);
+}
+
+/* Staggered entrance once Makoto Yuki settles in */
+.p3r-menu.is-ready .p3r-menu-row {
+  opacity: 1;
+  transform: translate3d(var(--row-x, 0), 0, 0) rotate(var(--row-rot, -11deg));
+}
+
+.p3r-menu.is-ready .p3r-row-blog {
+  transition-delay: 0ms;
+}
+
+.p3r-menu.is-ready .p3r-row-projects {
+  transition-delay: 85ms;
+}
+
+.p3r-menu.is-ready .p3r-row-link {
+  transition-delay: 170ms;
+}
+
+/* Raise active row above neighbors so the enlarged wedge overlaps adjacent items */
+.p3r-menu-row.has-active {
+  z-index: 10;
+}
+
+.p3r-item {
+  position: relative;
+  display: inline-block;
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+  transform: scale(0.92, 1) translate3d(0, 0, 0);
+  transform-origin: 18% 55%;
+  transition: transform 210ms cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.p3r-item.is-active {
+  transform: scale(1.14, 1.24) translate3d(0.05em, -0.02em, 0);
+}
+
+.p3r-item.is-confirming {
+  transform: scale(1.18, 1.28) translate3d(0.07em, -0.03em, 0);
+}
+
+.p3r-item-inner {
+  position: relative;
+  display: inline-block;
+}
+
+/* Base and clipped-red wrappers share the exact same inset:0 box & padding */
+.p3r-label-wrap {
+  display: inline-block;
+  padding: 0.14em 0.42em 0.10em 0.30em;
+}
+
+.p3r-label-wrap-base {
+  position: relative;
+  z-index: 2;
+  color: var(--unselected-color, #90f2ff);
+  transition: color 90ms linear;
+}
+
+/* Active state: strokes protruding OUTSIDE the white wedge are jet black */
+.p3r-item.is-active .p3r-label-wrap-base {
+  color: #05070b;
+}
+
+/* Active state: strokes INSIDE the white wedge are vivid crimson red */
+.p3r-label-wrap-red {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: #e31c16;
+  pointer-events: none;
+  opacity: 0;
+  clip-path: polygon(0% 78%, 2% 78%, 2% 81%, 0% 81%);
+  transition:
+    clip-path 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 100ms ease;
+  will-change: clip-path, opacity;
+}
+
+.p3r-item.is-active .p3r-label-wrap-red {
+  opacity: 1;
+  clip-path: var(--wedge-clip);
+}
+
+/* Confirm click micro-flash (pure jet-black text on white wedge, as in P3R) */
+.p3r-item.is-confirming .p3r-label-wrap-red {
+  opacity: 0;
+  transition: opacity 40ms linear;
+}
+
+/* Identical typography on both spans inside base & red wrappers */
+.p3r-label {
+  display: inline-block;
+  font-family: "FOT-NewRodin Pro", "NewRodin Pro", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 1em;
+  line-height: 0.86;
+  letter-spacing: -0.052em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skewX(-5deg);
+}
+
+/* Pure white asymmetric pointed wedge */
+.p3r-wedge-white {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #ffffff;
+  pointer-events: none;
+  opacity: 0;
+  clip-path: polygon(0% 78%, 2% 78%, 2% 81%, 0% 81%);
+  transition:
+    clip-path 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 100ms ease;
+  will-change: clip-path, opacity;
+}
+
+.p3r-item.is-active .p3r-wedge-white {
+  opacity: 1;
+  clip-path: var(--wedge-clip);
+}
+
+/* Crisp pink/magenta offset fringe behind the white wedge */
+.p3r-wedge-pink {
+  position: absolute;
+  inset: -4% -5% -4% -5%;
+  z-index: 0;
+  background: linear-gradient(100deg, #ff4fb8 0%, #ff79d0 60%, #ff9be0 100%);
+  pointer-events: none;
+  opacity: 0;
+  clip-path: polygon(0% 78%, 2% 78%, 2% 80.5%, 0% 80.5%);
+  transition:
+    clip-path 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 120ms ease;
+  will-change: clip-path, transform, opacity;
+}
+
+.p3r-item.is-active .p3r-wedge-pink {
+  opacity: 0.94;
+  clip-path: var(--wedge-pink-clip);
+  animation: p3r-pink-pulse 1.8s ease-in-out infinite;
+}
+
+.p3r-item.is-confirming .p3r-wedge-pink {
+  opacity: 0;
+}
+
+/* Keyboard focus-visible ring without polluting visual cleanliness */
+.p3r-item:focus-visible .p3r-wedge-white {
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.55));
+}
+
+/* ==========================================================================
+   4. Responsive Adjustments
+   ========================================================================== */
+@media screen and (max-width: 1280px) {
+  .p3r-menu {
+    left: 51%;
+  }
+
+  .p3r-menu-row {
+    font-size: clamp(2.8rem, 5.2vw, 4.4rem);
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .fv-text {
+    top: 7%;
+    left: 5%;
+  }
+
+  .p3r-menu {
+    left: 50%;
+    top: 56%;
+    transform: translate(-18%, -50%);
+  }
+
+  .p3r-menu-row {
+    font-size: clamp(2.4rem, 7.2vw, 3.6rem);
+  }
+}
+
+@media screen and (max-width: 750px) {
+  #loading .wave-box .waves {
+    top: -38px;
+    height: 42px;
+    min-height: 42px;
+  }
+
+  .fv-text {
+    top: 6%;
+    left: 5%;
+  }
+
+  .fv-line-sub {
+    font-size: clamp(1.1rem, 4.2vw, 1.45rem);
+  }
+
+  .fv-line-main {
+    font-size: clamp(2.2rem, 8.8vw, 3rem);
+  }
+
+  .fv-slashes {
+    width: clamp(22px, 6.2vw, 32px);
+    height: clamp(40px, 11vw, 58px);
+  }
+
+  .fv .fv-movie video {
+    object-fit: cover;
+    object-position: left bottom;
+  }
+
+  .fv .fv-overlay {
+    left: 0;
+  }
+
+  .p3r-menu {
+    left: 52%;
+    top: 58%;
+    transform: translate(-24%, -50%);
+  }
+
+  .p3r-menu-row {
+    font-size: clamp(2.1rem, 9.2vw, 3rem);
+  }
+}
