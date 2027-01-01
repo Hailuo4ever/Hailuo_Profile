@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/projects.css?v=1.0.0">
   <link rel="stylesheet" href="css/links.css?v=1.0.0">
   <link rel="stylesheet" href="css/transition.css?v=1.0.0">
+  <link rel="stylesheet" href="css/audio.css?v=1.0.0">
 </head>
 <body>
   <!-- Official p3re.jp/en/ Loading & Downward Water Wave Transition -->
@@ -63,7 +64,7 @@
           <div class="loading-progress-meta">
             <span class="loading-progress-status">
               <span class="loading-progress-diamond" aria-hidden="true"></span>
-              <span>Preparing Scene</span>
+              <span class="loading-progress-label">Preparing Scene</span>
             </span>
             <span class="loading-progress-pct">0%</span>
           </div>
@@ -75,12 +76,25 @@
   <!-- Main Hero: 4K Makoto Yuki Entrance & Seamless Native Loop + In-Game P3R Pause Menu -->
   <main class="fv">
     <div class="fv-movie pc-fv-movie">
-      <video id="pc-fv-movie1" preload="auto" muted playsinline>
-        <source src="assets/fv_intro_4k.mp4" type="video/mp4">
-      </video>
-      <video id="pc-fv-movie2" preload="none" muted playsinline loop>
-        <source src="assets/fv_loop_4k.mp4" type="video/mp4">
-      </video>
+      <video
+        id="pc-fv-movie1"
+        preload="auto"
+        muted
+        playsinline
+        data-src-4k="assets/fv_intro_4k.mp4"
+        data-src-1080p="assets/fv_intro_1080p.mp4"
+        data-src-720p="assets/fv_intro_720p.mp4"
+      ></video>
+      <video
+        id="pc-fv-movie2"
+        preload="auto"
+        muted
+        playsinline
+        loop
+        data-src-4k="assets/fv_loop_4k.mp4"
+        data-src-1080p="assets/fv_loop_1080p.mp4"
+        data-src-720p="assets/fv_loop_720p.mp4"
+      ></video>
     </div>
 
     <div class="fv-overlay" aria-hidden="true">
@@ -146,6 +160,90 @@
         </li>
       </ul>
     </nav>
+
+    <!-- Bottom-Right Persona 3 Reload BGM Switch & Progress Bar (Default OFF) -->
+    <aside id="p3r-audio-dock" class="p3r-audio-dock" aria-label="Background Music Controls">
+      <div class="p3r-audio-panel">
+        <span class="p3r-audio-corner" aria-hidden="true"></span>
+
+        <div class="p3r-audio-top">
+          <button
+            type="button"
+            class="p3r-audio-switch"
+            role="switch"
+            aria-checked="false"
+            aria-label="Turn on background music"
+            title="Toggle BGM (Color Your Night)"
+          >
+            <span class="p3r-audio-switch-echo" aria-hidden="true"></span>
+            <span class="p3r-audio-switch-track">
+              <span class="p3r-audio-switch-knob" aria-hidden="true">
+                <svg class="p3r-audio-icon-play" viewBox="0 0 12 12">
+                  <path d="M2.5 1.6L10.4 6L2.5 10.4V1.6Z" />
+                </svg>
+                <svg class="p3r-audio-icon-pause" viewBox="0 0 12 12">
+                  <rect x="2.2" y="1.8" width="2.7" height="8.4" />
+                  <rect x="7.1" y="1.8" width="2.7" height="8.4" />
+                </svg>
+              </span>
+              <span class="p3r-audio-switch-state" aria-hidden="true"><span>OFF</span></span>
+            </span>
+          </button>
+
+          <div class="p3r-audio-meta">
+            <div class="p3r-audio-kicker-row">
+              <span class="p3r-audio-eq" aria-hidden="true">
+                <span class="p3r-audio-eq-bar"></span>
+                <span class="p3r-audio-eq-bar"></span>
+                <span class="p3r-audio-eq-bar"></span>
+                <span class="p3r-audio-eq-bar"></span>
+              </span>
+              <span class="p3r-audio-status">BGM · OFF</span>
+            </div>
+            <div class="p3r-audio-title-row">
+              <span class="p3r-audio-title">Color Your Night</span>
+              <svg class="p3r-audio-slashes" viewBox="0 0 18 24" fill="none" aria-hidden="true">
+                <line x1="2" y1="22" x2="11" y2="2" stroke="#93f4ff" stroke-width="1.6" stroke-linecap="square" />
+                <line x1="7" y1="22" x2="16" y2="5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="square" />
+              </svg>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="p3r-audio-sfx-btn"
+            aria-pressed="false"
+            aria-label="Toggle interface sound effects"
+            title="Toggle UI SFX"
+          >
+            <span class="p3r-audio-sfx-dot" aria-hidden="true"></span>
+            <span>SFX</span>
+          </button>
+        </div>
+
+        <div class="p3r-audio-progress-row">
+          <div
+            class="p3r-audio-seek"
+            role="slider"
+            tabindex="0"
+            aria-label="Music playback progress"
+            aria-valuemin="0"
+            aria-valuemax="227"
+            aria-valuenow="0"
+            aria-valuetext="00:00 of 03:47"
+          >
+            <div class="p3r-audio-track">
+              <span class="p3r-audio-buffered"></span>
+              <span class="p3r-audio-fill"></span>
+              <span class="p3r-audio-thumb"></span>
+            </div>
+          </div>
+          <div class="p3r-audio-time" aria-hidden="true">
+            <span class="p3r-audio-time-current">00:00</span><span class="p3r-audio-time-sep">/</span><span class="p3r-audio-time-total">03:47</span>
+          </div>
+        </div>
+      </div>
+    </aside>
   </main>
 
   <!-- Official p3re.jp/en/ S.E.E.S. Characters-Style Projects Showcase + Detail View -->
@@ -480,9 +578,10 @@
 
   <script src="js/projects-data.js?v=1.0.2"></script>
   <script src="js/links-data.js?v=1.0.2"></script>
-  <script src="js/transition.js?v=1.0.0"></script>
-  <script src="js/projects.js?v=1.0.0"></script>
-  <script src="js/links.js?v=1.0.2"></script>
-  <script src="js/main.js?v=1.0.0"></script>
+  <script src="js/audio.js?v=1.0.1"></script>
+  <script src="js/transition.js?v=1.0.1"></script>
+  <script src="js/projects.js?v=1.0.1"></script>
+  <script src="js/links.js?v=1.0.3"></script>
+  <script src="js/main.js?v=1.1.1"></script>
 </body>
 </html>

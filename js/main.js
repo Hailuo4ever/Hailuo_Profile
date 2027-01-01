@@ -7,6 +7,7 @@
   const loadingPanel = document.querySelector("#loading .loading-progress-panel");
   const loadingFillEl = document.querySelector("#loading .loading-progress-fill");
   const loadingPctEl = document.querySelector("#loading .loading-progress-pct");
+  const loadingStatusEl = document.querySelector("#loading .loading-progress-label");
   const movieContainer = document.querySelector(".pc-fv-movie");
   const movie1 = document.getElementById("pc-fv-movie1");
   const movie2 = document.getElementById("pc-fv-movie2");
@@ -19,14 +20,44 @@
 
   const LOADING_SHOW_THRESHOLD_MS = 2000;
   const FAST_OPEN_MIN_HOLD_MS = 1100;
-  const MAX_PRELOAD_WAIT_MS = 18000;
+  const FETCH_TTFB_TIMEOUT_MS = 15000;
+  const FETCH_STALL_TIMEOUT_MS = 12000;
+  const DOWNGRADE_PROBE_MS = 2200;
+  const DOWNGRADE_NO_DATA_MS = 4500;
+
+  const VIDEO_TIERS = {
+    "4k": {
+      id: "4k",
+      introSrc: (movie1 && movie1.dataset.src4k) || "assets/fv_intro_4k.mp4",
+      loopSrc: (movie2 && movie2.dataset.src4k) || "assets/fv_loop_4k.mp4",
+      introBytes: 7362520,
+      loopBytes: 6962482,
+      nextLower: "1080p",
+    },
+    "1080p": {
+      id: "1080p",
+      introSrc: (movie1 && movie1.dataset.src1080p) || "assets/fv_intro_1080p.mp4",
+      loopSrc: (movie2 && movie2.dataset.src1080p) || "assets/fv_loop_1080p.mp4",
+      introBytes: 1737044,
+      loopBytes: 1531319,
+      nextLower: "720p",
+    },
+    "720p": {
+      id: "720p",
+      introSrc: (movie1 && movie1.dataset.src720p) || "assets/fv_intro_720p.mp4",
+      loopSrc: (movie2 && movie2.dataset.src720p) || "assets/fv_loop_720p.mp4",
+      introBytes: 866943,
+      loopBytes: 754250,
+      nextLower: null,
+    },
+  };
 
   let activeIndex = 0;
   let hasEnteredLoop = false;
-  let hasPrimedLoop = false;
   let isOpeningFinished = false;
   let isOpeningSubView = false;
   let isSyncingHash = false;
+  let activeBlobUrls = [];
 
   /* ========================================================================
      1. Exact 16:9 Cover Scaling Matching p3re.jp/en/ (resizeMovie & resizeParticle)
@@ -104,9 +135,10 @@
   /* ========================================================================
      2. P3R Pause Menu Selection State (Mouse + Keyboard + Confirm Flash)
      ======================================================================== */
-  function setActive(index) {
+  function setActive(index, options) {
     if (!menuItems.length) return;
     const normalized = ((index % menuItems.length) + menuItems.length) % menuItems.length;
+    const changed = normalized !== activeIndex;
     activeIndex = normalized;
 
     menuItems.forEach((item, idx) => {
@@ -121,6 +153,10 @@
         menuRows[idx].classList.toggle("has-active", isSelected);
       }
     });
+
+    if (changed && options && options.playSound && window.P3RAudio) {
+      window.P3RAudio.playSfx("menuHover");
+    }
   }
 
   function triggerConfirmFlash(item) {
@@ -229,7 +265,7 @@
     menuItems.forEach((item, idx) => {
       item.addEventListener("mouseenter", () => {
         if (isTransitionLocked() || isSubViewOpen()) return;
-        setActive(idx);
+        setActive(idx, { playSound: true });
         if (
           item.getAttribute("data-transition") === "external" &&
           window.P3RTransition &&
@@ -240,7 +276,7 @@
       });
       item.addEventListener("focus", () => {
         if (isTransitionLocked() || isSubViewOpen()) return;
-        setActive(idx);
+        setActive(idx, { playSound: true });
       });
       item.addEventListener("click", (event) => {
         if (isTransitionLocked() || isSubViewOpen()) {
@@ -281,6 +317,7 @@
           event.preventDefault();
           setActive(idx);
           triggerConfirmFlash(item);
+          if (window.P3RAudio) window.P3RAudio.playSfx("menuConfirm");
           isOpeningSubView = true;
           window.setTimeout(() => {
             isOpeningSubView = false;
@@ -293,6 +330,7 @@
           event.preventDefault();
           setActive(idx);
           triggerConfirmFlash(item);
+          if (window.P3RAudio) window.P3RAudio.playSfx("menuConfirm");
           isOpeningSubView = true;
           window.setTimeout(() => {
             isOpeningSubView = false;
@@ -319,12 +357,20 @@
         return;
       }
 
+      if (
+        event.target &&
+        typeof event.target.closest === "function" &&
+        event.target.closest(".p3r-audio-dock")
+      ) {
+        return;
+      }
+
       if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
         event.preventDefault();
-        setActive(activeIndex + 1);
+        setActive(activeIndex + 1, { playSound: true });
       } else if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") {
         event.preventDefault();
-        setActive(activeIndex - 1);
+        setActive(activeIndex - 1, { playSound: true });
       } else if (event.key === "Enter" || event.key === " ") {
         if (isModifiedClick(event)) return;
         const current = menuItems[activeIndex];
@@ -344,98 +390,718 @@
       if (window.P3RTransition) {
         window.P3RTransition.reset();
       }
+      if (window.P3RAudio) {
+        window.P3RAudio.restoreAfterNavigation();
+      }
       if (isOpeningFinished) {
         if (!isSubViewOpen()) {
           setActive(activeIndex);
         }
-        if (hasEnteredLoop && movie2 && movie2.paused) {
-          safePlay(movie2);
+        if (hasEnteredLoop) {
+          if (movie2 && movie2.paused) safePlay(movie2);
+        } else if (movie1 && movie1.paused && !movie1.ended) {
+          safePlay(movie1);
         }
       }
     });
   }
 
   /* ========================================================================
-     3. Smart 2-Second Threshold Preloader + Official p3re.jp/en/ Startup
-        - Gives 100% initial bandwidth to 4K intro video (#pc-fv-movie1)
-        - If ready in <= 2.0s: skips loading UI and goes straight into the
-          downward wave-drop & 4K Makoto Yuki splash entrance
-        - If loading takes > 2.0s: fades in P3R LOADING + live progress bar
-          over the #029eeb curtain, completes to 100%, then drops seamlessly
-          into the opening animation
-        - Primes #pc-fv-movie2 right after movie1 is ready so it buffers
-          silently during the wave-drop + 5s intro video (~7s buffer window)
+     3. Adaptive Multi-Tier Strict Full-Asset Preloader
+        - Picks an optimal video tier (4K / 1080p / 720p) using viewport DPR,
+          Network Information hints, and live measured download throughput
+        - Downloads 100% of intro + loop videos into in-memory Blob URLs with
+          byte-integrity verification, stream stall watchdog, and auto-retry
+        - Never dismisses #loading until ALL critical assets (fonts, hologram
+          image, intro video, and loop video) are fully downloaded AND decoded
+        - <= 2.0s: skips loading bar UI and enters wave-drop directly
+        - >  2.0s: fades in P3R LOADING panel with real byte-accurate progress
      ======================================================================== */
   function wait(ms) {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
 
-  function safePlay(video) {
-    if (!video) return Promise.resolve();
-    const p = video.play();
-    if (p && typeof p.catch === "function") {
-      return p.catch(() => {});
-    }
-    return Promise.resolve();
-  }
-
-  function primeLoopVideo() {
-    if (!movie2 || hasPrimedLoop) return;
-    hasPrimedLoop = true;
-    movie2.preload = "auto";
-    try {
-      movie2.load();
-    } catch (_) {
-      // Ignore if already loading
-    }
-  }
-
-  function getVideoBufferRatio(video) {
-    if (!video) return 1;
-    if (video.readyState >= 4) return 1;
-    const dur = video.duration;
-    if (Number.isFinite(dur) && dur > 0 && video.buffered && video.buffered.length > 0) {
-      let maxEnd = 0;
-      for (let i = 0; i < video.buffered.length; i++) {
-        const end = video.buffered.end(i);
-        if (end > maxEnd) maxEnd = end;
+  function waitForOnlineOrDelay(ms) {
+    return new Promise((resolve) => {
+      if (navigator.onLine) {
+        window.setTimeout(resolve, ms);
+        return;
       }
-      return Math.min(1, maxEnd / dur);
-    }
-    if (video.readyState >= 3) return 0.78;
-    if (video.readyState >= 2) return 0.45;
-    if (video.readyState >= 1) return 0.2;
-    return 0;
+      let settled = false;
+      function done() {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener("online", done);
+        window.clearTimeout(timer);
+        resolve();
+      }
+      const timer = window.setTimeout(done, ms);
+      window.addEventListener("online", done, { once: true });
+    });
   }
 
-  function isIntroVideoReady(video) {
-    if (!video) return true;
-    if (video.readyState >= 4) return true;
-    if (video.readyState >= 3) {
-      const ratio = getVideoBufferRatio(video);
-      let maxEnd = 0;
-      if (video.buffered && video.buffered.length > 0) {
-        for (let i = 0; i < video.buffered.length; i++) {
-          const end = video.buffered.end(i);
-          if (end > maxEnd) maxEnd = end;
+  function safePlay(video) {
+    if (!video) return Promise.resolve(false);
+    try {
+      const p = video.play();
+      if (p && typeof p.then === "function") {
+        return p.then(
+          () => true,
+          () => false
+        );
+      }
+      return Promise.resolve(true);
+    } catch (_) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function playWithGestureFallback(video) {
+    return safePlay(video).then((started) => {
+      if (started || !video) return started;
+      function resumeOnGesture() {
+        window.removeEventListener("pointerdown", resumeOnGesture);
+        window.removeEventListener("keydown", resumeOnGesture);
+        const target = hasEnteredLoop ? movie2 : movie1;
+        if (target && target.paused) {
+          safePlay(target);
         }
       }
-      if (ratio >= 0.45 || maxEnd >= 2.0) return true;
-    }
-    return false;
+      window.addEventListener("pointerdown", resumeOnGesture, { once: true, passive: true });
+      window.addEventListener("keydown", resumeOnGesture, { once: true });
+      return false;
+    });
   }
 
-  function waitForCriticalAssets() {
+  function getRequestedQualityParam() {
+    try {
+      const param = new URLSearchParams(window.location.search).get("quality");
+      if (param && VIDEO_TIERS[param]) {
+        return param;
+      }
+    } catch (_) {
+      // Ignore invalid URLSearchParams environments
+    }
+    return null;
+  }
+
+  function selectInitialVideoTier() {
+    const requested = getRequestedQualityParam();
+    if (requested) {
+      return { tierId: requested, locked: true };
+    }
+
+    const conn =
+      navigator.connection ||
+      navigator.mozConnection ||
+      navigator.webkitConnection ||
+      null;
+
+    let networkCapsTo1080p = false;
+    if (conn) {
+      if (conn.saveData) {
+        return { tierId: "720p", locked: false };
+      }
+      const eff = String(conn.effectiveType || "").toLowerCase();
+      if (eff === "slow-2g" || eff === "2g") {
+        return { tierId: "720p", locked: false };
+      }
+      if (eff === "3g" || (typeof conn.downlink === "number" && conn.downlink > 0 && conn.downlink < 8)) {
+        networkCapsTo1080p = true;
+      }
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const viewW = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+    const viewH = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    const physW = viewW * dpr;
+    const physH = viewH * dpr;
+
+    if (viewW <= 750 && physW <= 1280) {
+      return { tierId: "720p", locked: false };
+    }
+
+    const lowMemory = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
+    if (!networkCapsTo1080p && !lowMemory && (physW > 2200 || physH > 1250)) {
+      return { tierId: "4k", locked: false };
+    }
+
+    return { tierId: "1080p", locked: false };
+  }
+
+  function chooseFasterLowerTier(currentTierId, receivedBytes, elapsedMs) {
+    const current = VIDEO_TIERS[currentTierId];
+    if (!current || !current.nextLower) return null;
+
+    if (receivedBytes <= 0) {
+      return elapsedMs >= DOWNGRADE_NO_DATA_MS ? current.nextLower : null;
+    }
+    if (elapsedMs < DOWNGRADE_PROBE_MS) return null;
+
+    const bytesPerSec = receivedBytes / (elapsedMs / 1000);
+    if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return null;
+
+    const remainingCurrentBytes =
+      Math.max(0, current.introBytes - receivedBytes) + current.loopBytes;
+    const estCurrentRemainingSec = remainingCurrentBytes / bytesPerSec;
+
+    const nextTier = VIDEO_TIERS[current.nextLower];
+    const nextTotalBytes = nextTier.introBytes + nextTier.loopBytes;
+    const estNextSec = nextTotalBytes / bytesPerSec;
+
+    if (estCurrentRemainingSec <= 6.5) return null;
+    if (estNextSec + 0.8 >= estCurrentRemainingSec * 0.72) return null;
+
+    // If downgrading from 4K on a very slow connection, jump straight to 720p
+    if (currentTierId === "4k" && estNextSec > 9.0 && VIDEO_TIERS["720p"]) {
+      return "720p";
+    }
+    return current.nextLower;
+  }
+
+  async function fetchVideoBlob(url, expectedBytes, hooks) {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const startTime = performance.now();
+    let ttfbTimer = 0;
+    let stallTimer = 0;
+    let abortReason = null;
+    let downgradeTarget = null;
+
+    function clearTimers() {
+      window.clearTimeout(ttfbTimer);
+      window.clearTimeout(stallTimer);
+    }
+
+    function abortWith(reason, nextTier) {
+      if (abortReason) return;
+      abortReason = reason;
+      downgradeTarget = nextTier || null;
+      clearTimers();
+      if (controller) {
+        try {
+          controller.abort();
+        } catch (_) {
+          // Ignore abort errors
+        }
+      }
+    }
+
+    function resetStallTimer() {
+      window.clearTimeout(stallTimer);
+      stallTimer = window.setTimeout(() => {
+        abortWith("stall");
+      }, FETCH_STALL_TIMEOUT_MS);
+    }
+
+    ttfbTimer = window.setTimeout(() => {
+      abortWith("ttfb");
+    }, FETCH_TTFB_TIMEOUT_MS);
+
+    let probeTimer = 0;
+    if (hooks && typeof hooks.shouldDowngrade === "function") {
+      probeTimer = window.setTimeout(() => {
+        if (abortReason) return;
+        const target = hooks.shouldDowngrade(0, performance.now() - startTime);
+        if (target) {
+          abortWith("downgrade", target);
+        }
+      }, DOWNGRADE_NO_DATA_MS);
+    }
+
+    try {
+      const response = await window.fetch(url, {
+        cache: "default",
+        signal: controller ? controller.signal : undefined,
+      });
+
+      window.clearTimeout(ttfbTimer);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} for ${url}`);
+      }
+
+      const contentLengthHeader = response.headers.get("Content-Length");
+      const contentEncoding = response.headers.get("Content-Encoding");
+      const headerTotal = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
+      const totalBytes = Number.isFinite(headerTotal) && headerTotal > 0 ? headerTotal : expectedBytes;
+
+      if (response.body && typeof response.body.getReader === "function") {
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        resetStallTimer();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
+
+          window.clearTimeout(probeTimer);
+          resetStallTimer();
+          chunks.push(value);
+          received += value.byteLength;
+
+          if (hooks && typeof hooks.onProgress === "function") {
+            hooks.onProgress(received, totalBytes);
+          }
+
+          if (hooks && typeof hooks.shouldDowngrade === "function") {
+            const target = hooks.shouldDowngrade(received, performance.now() - startTime);
+            if (target) {
+              abortWith("downgrade", target);
+              try {
+                await reader.cancel();
+              } catch (_) {
+                // Ignore cancel errors
+              }
+              const err = new Error("Downgrade requested");
+              err.isDowngrade = true;
+              err.nextTier = target;
+              throw err;
+            }
+          }
+        }
+
+        if (received <= 0) {
+          throw new Error(`Empty response for ${url}`);
+        }
+        if (headerTotal > 0 && !contentEncoding && received < headerTotal) {
+          throw new Error(`Truncated video stream (${received}/${headerTotal}) for ${url}`);
+        }
+
+        if (hooks && typeof hooks.onProgress === "function") {
+          hooks.onProgress(received, Math.max(received, totalBytes));
+        }
+
+        const blob = new Blob(chunks, { type: "video/mp4" });
+        return {
+          blobUrl: URL.createObjectURL(blob),
+          bytes: received,
+        };
+      }
+
+      // Fallback for browsers without ReadableStream body reader
+      resetStallTimer();
+      const blob = await response.blob();
+      if (!blob || blob.size <= 0) {
+        throw new Error(`Empty blob for ${url}`);
+      }
+      if (headerTotal > 0 && !contentEncoding && blob.size < headerTotal) {
+        throw new Error(`Truncated blob (${blob.size}/${headerTotal}) for ${url}`);
+      }
+      if (hooks && typeof hooks.onProgress === "function") {
+        hooks.onProgress(blob.size, blob.size);
+      }
+      return {
+        blobUrl: URL.createObjectURL(blob),
+        bytes: blob.size,
+      };
+    } catch (err) {
+      if (abortReason === "downgrade" && downgradeTarget) {
+        const downgradeErr = new Error("Downgrade requested");
+        downgradeErr.isDowngrade = true;
+        downgradeErr.nextTier = downgradeTarget;
+        throw downgradeErr;
+      }
+      if (abortReason === "stall" || abortReason === "ttfb") {
+        const stallErr = new Error(`Video stream ${abortReason} timeout`);
+        stallErr.isTimeout = true;
+        throw stallErr;
+      }
+      throw err;
+    } finally {
+      clearTimers();
+      window.clearTimeout(probeTimer);
+    }
+  }
+
+  function attachAndDecodeVideo(videoEl, src, isBlobUrl) {
+    if (!videoEl) return Promise.resolve();
+    const minReadyState = isBlobUrl ? 2 : 4;
+
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let timeoutId = 0;
+
+      function cleanup() {
+        window.clearTimeout(timeoutId);
+        videoEl.removeEventListener("canplaythrough", onReady);
+        videoEl.removeEventListener("canplay", onReady);
+        videoEl.removeEventListener("loadeddata", onReady);
+        videoEl.removeEventListener("error", onError);
+      }
+
+      function done() {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      }
+
+      function fail(err) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(err);
+      }
+
+      function onReady() {
+        if (videoEl.readyState >= minReadyState) {
+          done();
+        }
+      }
+
+      function onError() {
+        fail(new Error(`Failed to decode video: ${src}`));
+      }
+
+      videoEl.addEventListener("canplaythrough", onReady);
+      videoEl.addEventListener("canplay", onReady);
+      videoEl.addEventListener("loadeddata", onReady);
+      videoEl.addEventListener("error", onError);
+
+      timeoutId = window.setTimeout(() => {
+        if (videoEl.readyState >= 2) {
+          done();
+        } else {
+          fail(new Error(`Timed out decoding video: ${src}`));
+        }
+      }, 15000);
+
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      videoEl.preload = "auto";
+      videoEl.src = src;
+      try {
+        videoEl.load();
+      } catch (_) {
+        // Ignore load exceptions
+      }
+
+      if (videoEl.readyState >= minReadyState) {
+        done();
+      }
+    });
+  }
+
+  async function loadCriticalFonts(state) {
+    if (!document.fonts) {
+      state.fontsDone = true;
+      return;
+    }
+
+    const heroFaces = [
+      '400 1em "Cormorant Garamond"',
+      '400 1em "Urbanist"',
+      '700 1em "Urbanist"',
+      'italic 900 1em "Archivo"',
+    ];
+
+    try {
+      if (typeof document.fonts.load === "function") {
+        await Promise.all(
+          heroFaces.map((face) => document.fonts.load(face).catch(() => []))
+        );
+        const missingFaces = heroFaces.filter(
+          (face) => typeof document.fonts.check === "function" && !document.fonts.check(face)
+        );
+        if (missingFaces.length > 0) {
+          await waitForOnlineOrDelay(1200);
+          await Promise.all(
+            missingFaces.map((face) => document.fonts.load(face).catch(() => []))
+          );
+        }
+      }
+      if (document.fonts.ready && typeof document.fonts.ready.then === "function") {
+        await document.fonts.ready;
+      }
+    } catch (_) {
+      // Proceed if font API throws unexpectedly
+    } finally {
+      state.fontsDone = true;
+    }
+  }
+
+  async function loadHologramImage(state) {
+    if (!particleEl) {
+      state.imageDone = true;
+      return;
+    }
+
+    const baseSrc = particleEl.getAttribute("src") || "assets/fv_hologram.webp";
+    let attempt = particleEl.complete && particleEl.naturalWidth === 0 ? 1 : 0;
+
+    while (true) {
+      if (particleEl.complete && particleEl.naturalWidth > 0) {
+        if (typeof particleEl.decode === "function") {
+          try {
+            await particleEl.decode();
+          } catch (_) {
+            // Image is already loaded even if decode() rejects
+          }
+        }
+        state.imageDone = true;
+        return;
+      }
+
+      const loaded = await new Promise((resolve) => {
+        let finished = false;
+        function done(ok) {
+          if (finished) return;
+          finished = true;
+          particleEl.removeEventListener("load", onLoad);
+          particleEl.removeEventListener("error", onError);
+          window.clearTimeout(timer);
+          resolve(ok);
+        }
+        function onLoad() {
+          done(particleEl.naturalWidth > 0);
+        }
+        function onError() {
+          done(false);
+        }
+        const timer = window.setTimeout(() => done(false), 15000);
+        particleEl.addEventListener("load", onLoad, { once: true });
+        particleEl.addEventListener("error", onError, { once: true });
+
+        if (attempt > 0) {
+          const sep = baseSrc.includes("?") ? "&" : "?";
+          particleEl.src = `${baseSrc}${sep}retry=${attempt}`;
+        }
+      });
+
+      if (loaded) {
+        if (typeof particleEl.decode === "function") {
+          try {
+            await particleEl.decode();
+          } catch (_) {
+            // Ignore decode rejection after successful load
+          }
+        }
+        state.imageDone = true;
+        return;
+      }
+
+      attempt += 1;
+      const delay = Math.min(4000, 1000 * attempt);
+      await waitForOnlineOrDelay(delay);
+    }
+  }
+
+  async function loadVideosDirectForFileProtocol(state, tierId) {
+    const tier = VIDEO_TIERS[tierId] || VIDEO_TIERS["1080p"];
+    state.setStatus("Preparing Scene");
+    await Promise.all([
+      attachAndDecodeVideo(movie1, tier.introSrc, false),
+      attachAndDecodeVideo(movie2, tier.loopSrc, false),
+    ]);
+    state.introReceived = tier.introBytes;
+    state.introTotal = tier.introBytes;
+    state.loopReceived = tier.loopBytes;
+    state.loopTotal = tier.loopBytes;
+    state.videosDecoded = true;
+  }
+
+  async function loadVideosStrict(state) {
+    if (!movie1 && !movie2) {
+      state.videosDecoded = true;
+      return;
+    }
+
+    const initial = selectInitialVideoTier();
+    let tierId = initial.tierId;
+    const isQualityLocked = initial.locked;
+
+    // file:// local preview cannot fetch() local assets due to browser CORS; load directly
+    if (window.location.protocol === "file:") {
+      await loadVideosDirectForFileProtocol(state, tierId);
+      return;
+    }
+
+    let introResult = null;
+    let loopResult = null;
+    let introRetries = 0;
+    let loopRetries = 0;
+    let adaptingUntil = 0;
+
+    function revokeTrackedBlob(blobUrl) {
+      if (!blobUrl) return;
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch (_) {
+        // Ignore revoke errors
+      }
+      activeBlobUrls = activeBlobUrls.filter((u) => u !== blobUrl);
+    }
+
+    function setDownloadStatus(defaultLabel) {
+      if (performance.now() < adaptingUntil) {
+        state.setStatus("Adapting Stream");
+      } else {
+        state.setStatus(defaultLabel);
+      }
+    }
+
+    function syncTotalsForTier(id) {
+      const t = VIDEO_TIERS[id];
+      if (!introResult) {
+        state.introReceived = 0;
+        state.introTotal = t.introBytes;
+      }
+      if (!loopResult) {
+        state.loopReceived = 0;
+        state.loopTotal = t.loopBytes;
+      }
+    }
+
+    syncTotalsForTier(tierId);
+
+    while (true) {
+      const tier = VIDEO_TIERS[tierId];
+
+      // Step 1: Fully download intro video into RAM (probing real speed for adaptive downgrade)
+      if (!introResult && movie1) {
+        try {
+          if (!navigator.onLine) {
+            state.setStatus("Offline · Wait");
+            await waitForOnlineOrDelay(2500);
+          }
+          setDownloadStatus(introRetries > 0 ? "Reconnecting..." : "Preparing Scene");
+
+          introResult = await fetchVideoBlob(tier.introSrc, tier.introBytes, {
+            onProgress(received, total) {
+              state.introReceived = received;
+              state.introTotal = total;
+              setDownloadStatus(introRetries > 0 ? "Reconnecting..." : "Preparing Scene");
+            },
+            shouldDowngrade(received, elapsedMs) {
+              if (isQualityLocked) return null;
+              return chooseFasterLowerTier(tierId, received, elapsedMs);
+            },
+          });
+          activeBlobUrls.push(introResult.blobUrl);
+          introRetries = 0;
+        } catch (err) {
+          if (err && err.isDowngrade && err.nextTier && VIDEO_TIERS[err.nextTier]) {
+            tierId = err.nextTier;
+            syncTotalsForTier(tierId);
+            adaptingUntil = performance.now() + 1400;
+            state.setStatus("Adapting Stream");
+            continue;
+          }
+
+          introRetries += 1;
+          if (!isQualityLocked && tier.nextLower && VIDEO_TIERS[tier.nextLower]) {
+            tierId = tier.nextLower;
+            syncTotalsForTier(tierId);
+            adaptingUntil = performance.now() + 1400;
+            state.setStatus("Adapting Stream");
+            await waitForOnlineOrDelay(500);
+            continue;
+          }
+
+          state.setStatus(navigator.onLine ? "Reconnecting..." : "Offline · Wait");
+          const backoff = Math.min(5000, 1200 * introRetries);
+          await waitForOnlineOrDelay(backoff);
+          continue;
+        }
+      }
+
+      // Step 2: Fully download loop video into RAM (zero bandwidth contention with intro)
+      if (!loopResult && movie2) {
+        try {
+          if (!navigator.onLine) {
+            state.setStatus("Offline · Wait");
+            await waitForOnlineOrDelay(2500);
+          }
+          setDownloadStatus(loopRetries > 0 ? "Reconnecting..." : "Preparing Scene");
+
+          const loopTier = VIDEO_TIERS[tierId];
+          loopResult = await fetchVideoBlob(loopTier.loopSrc, loopTier.loopBytes, {
+            onProgress(received, total) {
+              state.loopReceived = received;
+              state.loopTotal = total;
+              setDownloadStatus(loopRetries > 0 ? "Reconnecting..." : "Preparing Scene");
+            },
+          });
+          activeBlobUrls.push(loopResult.blobUrl);
+          loopRetries = 0;
+        } catch (_) {
+          loopRetries += 1;
+          if (
+            !isQualityLocked &&
+            loopRetries >= 2 &&
+            tier.nextLower &&
+            VIDEO_TIERS[tier.nextLower]
+          ) {
+            tierId = tier.nextLower;
+            state.loopReceived = 0;
+            state.loopTotal = VIDEO_TIERS[tierId].loopBytes;
+            adaptingUntil = performance.now() + 1400;
+            state.setStatus("Adapting Stream");
+            await waitForOnlineOrDelay(600);
+            continue;
+          }
+
+          state.setStatus(navigator.onLine ? "Reconnecting..." : "Offline · Wait");
+          const backoff = Math.min(5000, 1200 * loopRetries);
+          await waitForOnlineOrDelay(backoff);
+          continue;
+        }
+      }
+
+      // Step 3: Attach Blob URLs and confirm both videos decode cleanly before leaving loading
+      try {
+        state.setStatus("Decoding Scene");
+        await Promise.all([
+          introResult ? attachAndDecodeVideo(movie1, introResult.blobUrl, true) : Promise.resolve(),
+          loopResult ? attachAndDecodeVideo(movie2, loopResult.blobUrl, true) : Promise.resolve(),
+        ]);
+        state.videosDecoded = true;
+        return;
+      } catch (_) {
+        // Rare corrupt buffer: discard failed blobs and retry cleanly
+        if (introResult) {
+          revokeTrackedBlob(introResult.blobUrl);
+          introResult = null;
+        }
+        if (loopResult) {
+          revokeTrackedBlob(loopResult.blobUrl);
+          loopResult = null;
+        }
+        if (!isQualityLocked && VIDEO_TIERS[tierId].nextLower) {
+          tierId = VIDEO_TIERS[tierId].nextLower;
+        }
+        syncTotalsForTier(tierId);
+        state.setStatus("Reconnecting...");
+        await waitForOnlineOrDelay(1200);
+      }
+    }
+  }
+
+  async function waitForCriticalAssets() {
     const startTime = performance.now();
     let isResolved = false;
     let isPanelVisible = false;
-    let fontsDone = false;
-    let imageDone = !particleEl || particleEl.complete;
-    let videoDone = isIntroVideoReady(movie1);
     let displayPct = 0;
     let rafId = 0;
-    let thresholdTimer = 0;
-    let maxWaitTimer = 0;
+    let currentStatus = "Preparing Scene";
+
+    const state = {
+      fontsDone: false,
+      imageDone: false,
+      introReceived: 0,
+      introTotal: VIDEO_TIERS["1080p"].introBytes,
+      loopReceived: 0,
+      loopTotal: VIDEO_TIERS["1080p"].loopBytes,
+      videosDecoded: false,
+      setStatus(label) {
+        if (!label || label === currentStatus) return;
+        currentStatus = label;
+        if (loadingStatusEl) {
+          loadingStatusEl.textContent = label;
+        }
+      },
+    };
 
     function updateProgressVisual(pct) {
       const clamped = Math.max(0, Math.min(1, pct));
@@ -447,142 +1113,78 @@
       }
     }
 
-    function computeTargetProgress() {
-      const fontScore = fontsDone ? 0.1 : 0.03;
-      const imgScore = imageDone ? 0.1 : 0.02;
-      const vidScore = (videoDone ? 1 : getVideoBufferRatio(movie1)) * 0.8;
-      const realProgress = fontScore + imgScore + vidScore;
-      // Gentle asymptotic creep while waiting on first byte range so bar never looks frozen
-      const elapsedSec = (performance.now() - startTime) / 1000;
-      const creep = 0.88 * (1 - Math.exp(-elapsedSec * 0.28));
-      return Math.min(0.96, Math.max(realProgress, creep * 0.65));
+    function computeRealProgress() {
+      const fontScore = state.fontsDone ? 0.05 : 0;
+      const imgScore = state.imageDone ? 0.05 : 0;
+      const totalVideoBytes = Math.max(1, state.introTotal + state.loopTotal);
+      const receivedVideoBytes = Math.min(
+        totalVideoBytes,
+        state.introReceived + state.loopReceived
+      );
+      const downloadScore = (receivedVideoBytes / totalVideoBytes) * 0.85;
+      const decodeScore = state.videosDecoded ? 0.05 : 0;
+      const total = fontScore + imgScore + downloadScore + decodeScore;
+      return isResolved ? 1 : Math.min(0.99, total);
     }
 
-    return new Promise((resolve) => {
-      function finish() {
+    // 2-Second Threshold: ONLY reveal the LOADING screen if still loading after 2000ms
+    const thresholdTimer = window.setTimeout(() => {
+      if (isResolved) return;
+      isPanelVisible = true;
+      displayPct = Math.max(0.02, computeRealProgress());
+      if (loadingStatusEl) {
+        loadingStatusEl.textContent = currentStatus;
+      }
+      updateProgressVisual(displayPct);
+      if (loadingPanel) {
+        loadingPanel.classList.add("is-visible");
+      }
+
+      function tickProgress() {
         if (isResolved) return;
-        isResolved = true;
-
-        window.clearTimeout(thresholdTimer);
-        window.clearTimeout(maxWaitTimer);
-        if (rafId) {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-        if (movie1) {
-          movie1.removeEventListener("canplaythrough", onVideoSignal);
-          movie1.removeEventListener("canplay", onVideoSignal);
-          movie1.removeEventListener("progress", onVideoSignal);
-          movie1.removeEventListener("error", onVideoFallback);
-        }
-
-        const elapsed = performance.now() - startTime;
-        resolve({ showedLoading: isPanelVisible, elapsed });
-      }
-
-      function checkReady() {
-        if (videoDone && fontsDone && imageDone) {
-          finish();
-        }
-      }
-
-      function onVideoSignal() {
-        if (isIntroVideoReady(movie1)) {
-          videoDone = true;
-          checkReady();
-        }
-      }
-
-      function onVideoFallback() {
-        videoDone = true;
-        checkReady();
-      }
-
-      // 1. Track local web fonts
-      if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
-        document.fonts.ready.then(
-          () => {
-            fontsDone = true;
-            checkReady();
-          },
-          () => {
-            fontsDone = true;
-            checkReady();
+        const target = computeRealProgress();
+        // Keep progress monotonic even if quality tier downgrades mid-load
+        if (target > displayPct) {
+          displayPct += (target - displayPct) * 0.14;
+          if (target - displayPct < 0.002) {
+            displayPct = target;
           }
-        );
-      } else {
-        fontsDone = true;
-      }
-
-      // 2. Track hologram particle image
-      if (!imageDone && particleEl) {
-        particleEl.addEventListener(
-          "load",
-          () => {
-            imageDone = true;
-            checkReady();
-          },
-          { once: true }
-        );
-        particleEl.addEventListener(
-          "error",
-          () => {
-            imageDone = true;
-            checkReady();
-          },
-          { once: true }
-        );
-      }
-
-      // 3. Track 4K intro video buffer
-      if (!videoDone && movie1) {
-        movie1.addEventListener("canplaythrough", onVideoSignal);
-        movie1.addEventListener("canplay", onVideoSignal);
-        movie1.addEventListener("progress", onVideoSignal);
-        movie1.addEventListener("error", onVideoFallback);
-      }
-
-      // Fast path: already cached and ready immediately
-      if (videoDone && fontsDone && imageDone) {
-        finish();
-        return;
-      }
-
-      // 2-Second Threshold: ONLY reveal the LOADING screen if still loading after 2000ms
-      thresholdTimer = window.setTimeout(() => {
-        if (isResolved) return;
-        isPanelVisible = true;
-        displayPct = Math.max(0.12, computeTargetProgress());
+        }
         updateProgressVisual(displayPct);
-        if (loadingPanel) {
-          loadingPanel.classList.add("is-visible");
-        }
-
-        function tickProgress() {
-          if (isResolved) return;
-          const target = computeTargetProgress();
-          displayPct += (target - displayPct) * 0.12;
-          updateProgressVisual(displayPct);
-          rafId = window.requestAnimationFrame(tickProgress);
-        }
         rafId = window.requestAnimationFrame(tickProgress);
-      }, LOADING_SHOW_THRESHOLD_MS);
+      }
+      rafId = window.requestAnimationFrame(tickProgress);
+    }, LOADING_SHOW_THRESHOLD_MS);
 
-      // Network safety ceiling so visitors on broken/ultra-slow connections are never stuck
-      maxWaitTimer = window.setTimeout(() => {
-        finish();
-      }, MAX_PRELOAD_WAIT_MS);
-    });
+    // Strictly await 100% completion of every critical asset before continuing
+    await Promise.all([
+      loadCriticalFonts(state),
+      loadHologramImage(state),
+      loadVideosStrict(state),
+    ]);
+
+    isResolved = true;
+    window.clearTimeout(thresholdTimer);
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+
+    return {
+      showedLoading: isPanelVisible,
+      elapsed: performance.now() - startTime,
+    };
   }
 
   function startIdleWallpaperLoop() {
     if (!movie2 || hasEnteredLoop) return;
     hasEnteredLoop = true;
-    primeLoopVideo();
     movie2.loop = true;
     movie2.muted = true;
     try {
-      movie2.currentTime = 0;
+      if (movie2.currentTime > 0.05) {
+        movie2.currentTime = 0;
+      }
     } catch (_) {
       // Ignore if metadata is not yet seekable
     }
@@ -600,7 +1202,7 @@
     movie2.muted = true;
     movie2.loop = true;
 
-    // Frame-aligned handoff: fv_intro_4k.mp4 (frames 0..152) -> fv_loop_4k.mp4 (frames 153..352 native loop)
+    // Frame-aligned handoff: fv_intro (frames 0..152) -> fv_loop (frames 153..352 native loop)
     movie1.addEventListener("ended", startIdleWallpaperLoop);
     movie1.addEventListener("timeupdate", () => {
       if (
@@ -630,6 +1232,19 @@
         }
       }
     });
+
+    // Release in-memory Blob URLs when page is genuinely unloaded (preserve across bfcache)
+    window.addEventListener("pagehide", (event) => {
+      if (event.persisted || !activeBlobUrls.length) return;
+      activeBlobUrls.forEach((url) => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch (_) {
+          // Ignore revoke errors
+        }
+      });
+      activeBlobUrls = [];
+    });
   }
 
   async function runOpeningSequence() {
@@ -638,16 +1253,12 @@
     setupSeamlessLoop();
     initMenuInteraction();
 
-    // Wait for critical 4K intro scene & fonts:
-    // - <= 2.0s: enter opening wave animation directly with zero loading flicker
-    // - >  2.0s: show P3R LOADING + live progress bar, then smoothly enter animation
+    // Strictly wait until all critical assets (fonts, hologram, intro + loop videos) are 100% loaded & decoded
     const { showedLoading, elapsed } = await waitForCriticalAssets();
-
-    // Begin silent background preload of the 4K loop video during the wave-drop + intro (~7s window)
-    primeLoopVideo();
     handleResize();
 
     if (showedLoading) {
+      if (loadingStatusEl) loadingStatusEl.textContent = "Scene Ready";
       if (loadingFillEl) loadingFillEl.style.transform = "scaleX(1)";
       if (loadingPctEl) loadingPctEl.textContent = "100%";
       await wait(180);
@@ -668,7 +1279,7 @@
       waveBox.classList.add("run");
     }
 
-    // +2000ms: fade out welcome screen, begin 4K Makoto Yuki splash entrance
+    // +2000ms: fade out welcome screen, begin Makoto Yuki splash entrance (100% in-RAM playback)
     await wait(2000);
     if (loadingTextBox) {
       loadingTextBox.classList.add("is-fading");
@@ -677,7 +1288,7 @@
       loadingEl.classList.add("is-fading");
     }
     isOpeningFinished = true;
-    safePlay(movie1);
+    playWithGestureFallback(movie1);
 
     // +1000ms: hide loading curtain and fade in hologram shards overlay
     await wait(1000);
@@ -694,10 +1305,13 @@
       menuEl.classList.add("is-ready");
     }
 
-    // +300ms: reveal top-left "Profile of / Hailuo" (matching p3re.jp/en/ .fv-text)
+    // +300ms: reveal top-left "Profile of / Hailuo" & bottom-right audio dock
     await wait(300);
     if (fvTextEl) {
       fvTextEl.classList.add("run");
+    }
+    if (window.P3RAudio) {
+      window.P3RAudio.reveal();
     }
 
     // Slash white+pink selection wedge across the first item (Blog)

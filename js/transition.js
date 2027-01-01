@@ -1297,6 +1297,10 @@
       global.P3RLinks.resetLaunchingState();
     }
 
+    if (global.P3RAudio && typeof global.P3RAudio.restoreAfterNavigation === "function") {
+      global.P3RAudio.restoreAfterNavigation();
+    }
+
     if (els.menu) {
       els.menu.classList.remove("is-exiting");
       els.menu.querySelectorAll(".p3r-menu-row").forEach((row) => {
@@ -1339,6 +1343,13 @@
 
     const prefersReduced =
       global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (global.P3RAudio) {
+      global.P3RAudio.playSfx("transitionOcean");
+      global.P3RAudio.duckForNavigation({
+        durationMs: prefersReduced ? TIMING.reducedNavigateAt : TIMING.sealAt,
+      });
+    }
 
     // 1. Activate overlay in Ocean Splash mode & lock interactions
     els.root.classList.remove("mode-prism", "mode-link");
@@ -1445,6 +1456,13 @@
     const prefersReduced =
       global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    if (global.P3RAudio) {
+      global.P3RAudio.playSfx("transitionPrism");
+      global.P3RAudio.duckForNavigation({
+        durationMs: prefersReduced ? PRISM_TIMING.reducedNavigateAt : PRISM_TIMING.sealAt,
+      });
+    }
+
     els.root.classList.remove("mode-ocean", "mode-link");
     els.root.classList.add("mode-prism", "is-active");
     els.root.setAttribute("aria-hidden", "false");
@@ -1540,6 +1558,14 @@
 
     const prefersReduced =
       global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (global.P3RAudio) {
+      global.P3RAudio.playSfx("transitionLink");
+      global.P3RAudio.duckForNavigation({
+        isMailto,
+        durationMs: prefersReduced ? LINK_TIMING.reducedNavigateAt : LINK_TIMING.sealAt,
+      });
+    }
 
     els.root.classList.remove("mode-ocean", "mode-prism");
     els.root.classList.add("mode-link", "is-active");

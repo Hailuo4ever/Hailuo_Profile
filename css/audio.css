@@ -1,0 +1,614 @@
+/* ==========================================================================
+   Persona 3 Reload — Bottom-Right Audio Switch & Progress Dock
+   Matches the visual DNA of p3re.jp/en/ & P3R In-Game HUD:
+   - Deep Sea of Souls cobalt glass with chamfered angled geometry
+   - Skewed tactile P3R toggle switch (OFF by default, icy cyan + pink glow when ON)
+   - Animated 4-bar mini equalizer + compact independent SFX toggle chip
+   - Interactive scrubbable progress bar with 45-deg diamond playhead & tabular timer
+   ========================================================================== */
+
+@keyframes p3r-eq-bar-1 {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(0.95); }
+}
+
+@keyframes p3r-eq-bar-2 {
+  0%, 100% { transform: scaleY(0.85); }
+  45% { transform: scaleY(0.32); }
+}
+
+@keyframes p3r-eq-bar-3 {
+  0%, 100% { transform: scaleY(0.42); }
+  60% { transform: scaleY(1); }
+}
+
+@keyframes p3r-eq-bar-4 {
+  0%, 100% { transform: scaleY(0.72); }
+  40% { transform: scaleY(0.24); }
+}
+
+@keyframes p3r-audio-pink-pulse {
+  0%, 100% {
+    opacity: 0.68;
+    transform: translate3d(-2px, 1px, 0) skewX(-12deg);
+  }
+  50% {
+    opacity: 0.96;
+    transform: translate3d(2px, -1px, 0) skewX(-12deg);
+  }
+}
+
+.p3r-audio-dock {
+  position: absolute;
+  right: clamp(20px, 3.2vw, 44px);
+  bottom: clamp(20px, 3.6vh, 38px);
+  z-index: 32;
+  width: clamp(280px, 24vw, 330px);
+  font-family: "Urbanist", sans-serif;
+  color: #ffffff;
+  opacity: 0;
+  transform: translate3d(26px, 16px, 0);
+  pointer-events: none;
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.p3r-audio-dock.is-ready {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+/* Smooth exit when entering Projects/Links subview or external jump transition */
+.fv.is-subview-open .p3r-audio-dock {
+  opacity: 0;
+  transform: translate3d(24px, 12px, 0);
+  pointer-events: none;
+  transition:
+    opacity 220ms ease-out,
+    transform 260ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.fv.is-transitioning .p3r-audio-dock {
+  opacity: 0;
+  transform: translate3d(42px, 16px, 0);
+  pointer-events: none;
+  transition:
+    opacity 240ms cubic-bezier(0.4, 0, 1, 1),
+    transform 280ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Panel shell with non-clipping chamfered glass backing */
+.p3r-audio-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 15px 11px 17px;
+  isolation: isolate;
+}
+
+.p3r-audio-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(
+    132deg,
+    rgba(5, 17, 48, 0.74) 0%,
+    rgba(10, 44, 118, 0.58) 62%,
+    rgba(4, 24, 68, 0.76) 100%
+  );
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  clip-path: polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 12px
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(147, 244, 255, 0.28),
+    0 14px 34px rgba(3, 12, 36, 0.34);
+  transition:
+    background 260ms ease,
+    box-shadow 260ms ease;
+}
+
+/* Crisp slanted P3R left accent bar */
+.p3r-audio-panel::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  z-index: -1;
+  background: linear-gradient(180deg, #93f4ff 0%, #029eeb 100%);
+  opacity: 0.72;
+  transition:
+    background 240ms ease,
+    opacity 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-panel::before {
+  background: linear-gradient(
+    132deg,
+    rgba(6, 22, 64, 0.8) 0%,
+    rgba(8, 60, 146, 0.64) 60%,
+    rgba(4, 28, 82, 0.82) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(147, 244, 255, 0.48),
+    0 16px 38px rgba(2, 18, 56, 0.42);
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-panel::after {
+  background: linear-gradient(180deg, #ffffff 0%, #93f4ff 45%, #029eeb 100%);
+  opacity: 1;
+  box-shadow: 0 0 12px rgba(147, 244, 255, 0.7);
+}
+
+/* Subtle top-right chamfer corner glint */
+.p3r-audio-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 2px;
+  background: #93f4ff;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Top Row: Switch + Track Metadata + SFX Chip
+   -------------------------------------------------------------------------- */
+.p3r-audio-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+/* Skewed Persona 3 Reload Toggle Switch */
+.p3r-audio-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 58px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.p3r-audio-switch-echo {
+  position: absolute;
+  inset: -2px -3px;
+  background: linear-gradient(100deg, #ff4fb8 0%, #ff85d5 100%);
+  transform: skewX(-12deg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-switch-echo {
+  animation: p3r-audio-pink-pulse 2.1s ease-in-out infinite;
+}
+
+.p3r-audio-switch-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  background: rgba(5, 13, 36, 0.86);
+  border: 1.5px solid rgba(147, 244, 255, 0.44);
+  transform: skewX(-12deg);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.p3r-audio-switch:hover .p3r-audio-switch-track {
+  border-color: #93f4ff;
+  box-shadow: 0 0 12px rgba(147, 244, 255, 0.34);
+}
+
+.p3r-audio-switch:focus-visible .p3r-audio-switch-track {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(147, 244, 255, 0.55);
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-switch-track {
+  background: linear-gradient(95deg, #029eeb 0%, #33cfff 100%);
+  border-color: #ffffff;
+  box-shadow: 0 0 14px rgba(2, 158, 235, 0.52);
+}
+
+.p3r-audio-switch-knob {
+  position: relative;
+  z-index: 2;
+  width: 21px;
+  height: 19px;
+  background: #93f4ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #050d24;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.p3r-audio-switch-knob svg {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+  transform: skewX(12deg);
+}
+
+.p3r-audio-icon-pause {
+  display: none;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-switch-knob {
+  transform: translate3d(28px, 0, 0);
+  background: #ffffff;
+  color: #e31c16;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-icon-play {
+  display: none;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-icon-pause {
+  display: block;
+}
+
+.p3r-audio-switch-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 6px;
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.56rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(147, 244, 255, 0.78);
+  pointer-events: none;
+}
+
+.p3r-audio-switch-state span {
+  transform: skewX(12deg);
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-switch-state {
+  justify-content: flex-start;
+  padding-left: 7px;
+  color: #05070b;
+}
+
+/* Middle Track Metadata */
+.p3r-audio-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p3r-audio-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.p3r-audio-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
+.p3r-audio-eq-bar {
+  width: 2px;
+  height: 100%;
+  background: rgba(147, 244, 255, 0.42);
+  transform-origin: bottom center;
+  transform: scaleY(0.26);
+  transition: background-color 200ms ease, transform 220ms ease;
+}
+
+.p3r-audio-eq-bar:nth-child(2) {
+  transform: scaleY(0.45);
+}
+
+.p3r-audio-eq-bar:nth-child(3) {
+  transform: scaleY(0.32);
+}
+
+.p3r-audio-eq-bar:nth-child(4) {
+  transform: scaleY(0.22);
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-eq-bar {
+  background: #93f4ff;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-eq-bar:nth-child(1) {
+  animation: p3r-eq-bar-1 0.72s ease-in-out infinite;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-eq-bar:nth-child(2) {
+  animation: p3r-eq-bar-2 0.58s ease-in-out infinite;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-eq-bar:nth-child(3) {
+  animation: p3r-eq-bar-3 0.84s ease-in-out infinite;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-eq-bar:nth-child(4) {
+  animation: p3r-eq-bar-4 0.64s ease-in-out infinite;
+}
+
+.p3r-audio-status {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(147, 244, 255, 0.76);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p3r-audio-dock.is-playing .p3r-audio-status {
+  color: #93f4ff;
+}
+
+.p3r-audio-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.p3r-audio-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 6px rgba(4, 15, 42, 0.55);
+}
+
+.p3r-audio-slashes {
+  width: 11px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+/* Compact SFX Pill Button */
+.p3r-audio-sfx-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(5, 13, 36, 0.55);
+  color: rgba(255, 255, 255, 0.46);
+  font-family: "Urbanist", sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  outline: none;
+  transform: skewX(-10deg);
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.p3r-audio-sfx-btn > * {
+  transform: skewX(10deg);
+}
+
+.p3r-audio-sfx-dot {
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  transform: skewX(10deg) rotate(45deg);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.p3r-audio-sfx-btn:hover {
+  border-color: rgba(147, 244, 255, 0.72);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.p3r-audio-sfx-btn:focus-visible {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(147, 244, 255, 0.5);
+}
+
+.p3r-audio-sfx-btn.is-active {
+  border-color: rgba(147, 244, 255, 0.78);
+  background: rgba(2, 158, 235, 0.28);
+  color: #ffffff;
+}
+
+.p3r-audio-sfx-btn.is-active .p3r-audio-sfx-dot {
+  background: #93f4ff;
+  box-shadow: 0 0 8px rgba(147, 244, 255, 0.9);
+}
+
+/* --------------------------------------------------------------------------
+   Bottom Row: Scrubbable P3R Progress Bar + Tabular Timestamp
+   -------------------------------------------------------------------------- */
+.p3r-audio-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.p3r-audio-seek {
+  position: relative;
+  flex: 1 1 auto;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.p3r-audio-track {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  transition: height 150ms ease, background-color 150ms ease;
+}
+
+.p3r-audio-seek:hover .p3r-audio-track,
+.p3r-audio-seek:focus-visible .p3r-audio-track,
+.p3r-audio-seek.is-scrubbing .p3r-audio-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.p3r-audio-buffered {
+  position: absolute;
+  inset: 0;
+  background: rgba(147, 244, 255, 0.32);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+.p3r-audio-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #029eeb 0%, #93f4ff 76%, #ffffff 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.p3r-audio-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border: 1.5px solid #029eeb;
+  transform: translate(-50%, -50%) rotate(45deg) scale(0.88);
+  box-shadow: 0 0 8px rgba(147, 244, 255, 0.85);
+  pointer-events: none;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+  will-change: left, transform;
+}
+
+.p3r-audio-seek:hover .p3r-audio-thumb,
+.p3r-audio-seek:focus-visible .p3r-audio-thumb {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.18);
+  border-color: #93f4ff;
+  box-shadow: 0 0 12px rgba(147, 244, 255, 1);
+}
+
+.p3r-audio-seek.is-scrubbing .p3r-audio-thumb {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.32);
+  border-color: #ff4fb8;
+  box-shadow:
+    0 0 0 3px rgba(255, 79, 184, 0.3),
+    0 0 12px rgba(147, 244, 255, 1);
+}
+
+.p3r-audio-seek:focus-visible .p3r-audio-track {
+  box-shadow: 0 0 0 2px rgba(147, 244, 255, 0.48);
+}
+
+.p3r-audio-time {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.86);
+  white-space: nowrap;
+}
+
+.p3r-audio-time-sep {
+  opacity: 0.48;
+  margin: 0 2px;
+}
+
+.p3r-audio-time-total {
+  opacity: 0.64;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive & Reduced Motion
+   -------------------------------------------------------------------------- */
+@media screen and (max-width: 750px) {
+  .p3r-audio-dock {
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: min(304px, calc(100vw - 32px));
+  }
+
+  .p3r-audio-panel {
+    gap: 8px;
+    padding: 10px 13px 9px 15px;
+  }
+
+  .p3r-audio-title {
+    font-size: 0.84rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p3r-audio-dock,
+  .p3r-audio-switch-knob,
+  .p3r-audio-thumb {
+    transition-duration: 0.01ms !important;
+  }
+
+  .p3r-audio-dock.is-playing .p3r-audio-eq-bar,
+  .p3r-audio-dock.is-playing .p3r-audio-switch-echo {
+    animation: none !important;
+  }
+}

@@ -551,6 +551,7 @@
       dom.prevBtn.addEventListener("click", () => {
         if (isTransitionBusy()) return;
         setActiveCard(activeIndex - 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       });
     }
 
@@ -558,6 +559,7 @@
       dom.nextBtn.addEventListener("click", () => {
         if (isTransitionBusy()) return;
         setActiveCard(activeIndex + 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       });
     }
 
@@ -611,6 +613,7 @@
 
             if (nextIdx !== activeIndex) {
               setActiveCard(nextIdx, true);
+              if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
             }
           }
         },
@@ -635,9 +638,11 @@
       } else if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
         event.preventDefault();
         setActiveCard(activeIndex - 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       } else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
         event.preventDefault();
         setActiveCard(activeIndex + 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       } else if (event.key === "Enter" || event.key === " ") {
         if (isModifiedClick(event)) return;
         const activeEl = document.activeElement;
@@ -676,6 +681,7 @@
     stopGlide();
     const dom = getDom();
     isOpenFlag = false;
+    if (global.P3RAudio) global.P3RAudio.playSfx("back");
 
     if (dom) {
       dom.root.classList.remove("is-open");

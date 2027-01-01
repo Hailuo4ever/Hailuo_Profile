@@ -554,15 +554,19 @@
     isDetailOpenFlag = true;
     dom.detail.setAttribute("aria-hidden", "false");
     dom.detail.classList.add("is-open");
+    if (global.P3RAudio) global.P3RAudio.playSfx("detailOpen");
   }
 
-  function closeDetail() {
+  function closeDetail(options) {
     if (!isDetailOpenFlag) return;
     const dom = getDom();
     isDetailOpenFlag = false;
     if (dom && dom.detail) {
       dom.detail.classList.remove("is-open");
       dom.detail.setAttribute("aria-hidden", "true");
+    }
+    if (!(options && options.silent) && global.P3RAudio) {
+      global.P3RAudio.playSfx("back");
     }
   }
 
@@ -586,6 +590,7 @@
       dom.prevBtn.addEventListener("click", () => {
         if (isTransitionBusy()) return;
         setActiveCard(activeIndex - 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       });
     }
 
@@ -593,6 +598,7 @@
       dom.nextBtn.addEventListener("click", () => {
         if (isTransitionBusy()) return;
         setActiveCard(activeIndex + 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       });
     }
 
@@ -650,6 +656,7 @@
 
             if (nextIdx !== activeIndex) {
               setActiveCard(nextIdx, true);
+              if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
             }
           }
         },
@@ -684,6 +691,7 @@
       dom.detailPrevBtn.addEventListener("click", () => {
         if (isTransitionBusy()) return;
         populateDetail(activeIndex - 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       });
     }
 
@@ -691,6 +699,7 @@
       dom.detailNextBtn.addEventListener("click", () => {
         if (isTransitionBusy()) return;
         populateDetail(activeIndex + 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       });
     }
 
@@ -734,9 +743,11 @@
         if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
           event.preventDefault();
           populateDetail(activeIndex - 1, true);
+          if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
         } else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
           event.preventDefault();
           populateDetail(activeIndex + 1, true);
+          if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
         } else if (event.key === "Enter") {
           if (isModifiedClick(event)) return;
           const activeEl = document.activeElement;
@@ -754,9 +765,11 @@
       if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
         event.preventDefault();
         setActiveCard(activeIndex - 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       } else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
         event.preventDefault();
         setActiveCard(activeIndex + 1, true);
+        if (global.P3RAudio) global.P3RAudio.playSfx("cardStep");
       } else if (event.key === "Enter" || event.key === " ") {
         if (isModifiedClick(event)) return;
         const activeEl = document.activeElement;
@@ -794,9 +807,10 @@
   function close() {
     if (!isOpenFlag) return;
     stopGlide();
-    closeDetail();
+    closeDetail({ silent: true });
     const dom = getDom();
     isOpenFlag = false;
+    if (global.P3RAudio) global.P3RAudio.playSfx("back");
 
     if (dom) {
       dom.root.classList.remove("is-open");
