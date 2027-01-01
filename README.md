@@ -1,5 +1,8 @@
 # Profile Pages of Hailuo
 
+> Build by Gemini Neon - Extra High
+
+
 ## 技术栈
 
 本项目直接静态部署在 Cloudflare Pages 上，如果后面想买服务器的话就会跑在服务器上qwq。
