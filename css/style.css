@@ -676,8 +676,8 @@ html.p3r-mobile-compat .fv .fv-overlay {
   --row-rot: -6.5deg;
   --row-x: 0.34em;
   --unselected-color: #8df1ff;
-  --wedge-clip: polygon(0% 78%, 100% 2%, 86% 84%, 2% 81%);
-  --wedge-pink-clip: polygon(0% 78%, 100% 2%, 86% 83%, 2% 80.5%);
+  --wedge-clip: polygon(0% 78%, 100% 2%, 88% 84.5%, 2% 81%);
+  --wedge-pink-clip: polygon(0% 78%, 100% 2%, 87.5% 83.5%, 2% 80.5%);
 }
 
 /* Staggered entrance once Makoto Yuki settles in */

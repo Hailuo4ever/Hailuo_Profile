@@ -33,6 +33,14 @@
       ],
     },
     {
+      name: "Hailuo Profile",
+      year: "2027",
+      summary:
+        "This Persona 3 Reload-styled personal homepage built with vanilla HTML, CSS, and JavaScript, featuring adaptive 4K video loops, Canvas transitions, and Web Audio SFX.",
+      tags: ["HTML5 / CSS3", "Vanilla JS", "Canvas 2D", "Web Audio API"],
+      repoUrl: "https://github.com/Hailuo4ever/Hailuo_Profile",
+    },
+    {
       name: "ACM Info Manager",
       year: "2026",
       summary:

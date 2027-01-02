@@ -242,7 +242,11 @@
 
   function clearViewHash() {
     if (isSyncingHash || !window.history || typeof window.history.replaceState !== "function") return;
-    if (window.location.hash === "#projects" || window.location.hash === "#link") {
+    if (
+      window.location.hash === "#projects" ||
+      window.location.hash === "#links" ||
+      window.location.hash === "#link"
+    ) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }
@@ -266,7 +270,7 @@
     if (window.P3RProjects && window.P3RProjects.isOpen()) {
       window.P3RProjects.close();
     }
-    if (updateHash) pushViewHash("#link");
+    if (updateHash) pushViewHash("#links");
     window.P3RLinks.open({
       onClose: () => {
         clearViewHash();
@@ -285,7 +289,7 @@
         if (window.P3RProjects && !window.P3RProjects.isOpen()) {
           openProjectsView(1, false);
         }
-      } else if (hash === "#link") {
+      } else if (hash === "#links" || hash === "#link") {
         setActive(2);
         if (window.P3RLinks && !window.P3RLinks.isOpen()) {
           openLinksView(2, false);
@@ -368,7 +372,7 @@
           return;
         }
 
-        if (key === "link" && window.P3RLinks) {
+        if ((key === "links" || key === "link") && window.P3RLinks) {
           event.preventDefault();
           setActive(idx);
           triggerConfirmFlash(item);
@@ -1792,8 +1796,12 @@
     await wait(60);
     setActive(0);
 
-    // If visitor opened a deep link (#projects or #link), enter that section automatically
-    if (window.location.hash === "#projects" || window.location.hash === "#link") {
+    // If visitor opened a deep link (#projects or #links), enter that section automatically
+    if (
+      window.location.hash === "#projects" ||
+      window.location.hash === "#links" ||
+      window.location.hash === "#link"
+    ) {
       await wait(260);
       syncSubViewFromHash();
     }
