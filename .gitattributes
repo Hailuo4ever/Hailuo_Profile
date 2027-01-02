@@ -1,7 +1,7 @@
-# Enforce consistent LF line endings for web assets and Cloudflare config
+# Enforce consistent LF line endings for web assets and configuration
 * text=auto eol=lf
 
-# Explicitly treat media and font files as binary (do not use Git LFS: Workers Builds does not resolve LFS pointers)
+# Keep media and fonts as binary files. The build rejects unresolved Git LFS pointers.
 *.mp4 binary
 *.webp binary
 *.woff2 binary

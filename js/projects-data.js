@@ -22,8 +22,8 @@
       name: "Hailuo Blog",
       year: "2026",
       summary:
-        "My personal blog built with Astro and the Firefly theme, hosted on Cloudflare Workers with R2 image storage for algorithm notes, contest write-ups, and daily logs.",
-      tags: ["Astro", "TypeScript", "Cloudflare Workers", "Cloudflare R2"],
+        "My personal blog for algorithm notes, contest write-ups, and daily logs. Built with Astro and the Firefly theme, served by Caddy on Alibaba Cloud ECS.",
+      tags: ["Astro", "TypeScript", "Caddy", "Alibaba Cloud ECS"],
       repoUrl: "https://github.com/Hailuo4ever/Hailuo_blog",
       extraLinks: [
         {
