@@ -10,6 +10,38 @@ desktop.ini
 .wrangler/
 node_modules/
 dist/
+.edgeone/
+__pycache__/
+
+# Local environment and Cloudflare development secrets
+.env
+.env.*
+*.env
+.dev.vars*
+!.env.example
+!.env.sample
+!.env.template
+!.dev.vars.example
+
+# Local credentials and private keys
+.ssh/
+.aws/
+.git-credentials
+.netrc
+_netrc
+credentials.json
+secrets.json
+id_rsa
+id_dsa
+id_ecdsa
+id_ecdsa_sk
+id_ed25519
+id_ed25519_sk
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
 
 # Previous hosting configuration is archived separately.
 /edgeone.json
