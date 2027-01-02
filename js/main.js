@@ -25,15 +25,20 @@
   const FETCH_STALL_TIMEOUT_MS = 12000;
   const DOWNGRADE_PROBE_MS = 2200;
   const DOWNGRADE_NO_DATA_MS = 4500;
-  const MOBILE_IN_APP_VIDEO_PROBE_MS = 3500;
-  const MOBILE_IN_APP_FONT_TIMEOUT_MS = 4000;
-  const MOBILE_IN_APP_IMAGE_MAX_RETRIES = 1;
+  const MOBILE_VIDEO_PROBE_MS = 3500;
+  const MOBILE_FONT_TIMEOUT_MS = 4000;
+  const MOBILE_IMAGE_MAX_RETRIES = 1;
 
-  // Target mobile in-app WebViews (WeChat, QQ, Weibo, DingTalk, etc.) only — leave desktop untouched
+  // Target all mobile browsers & in-app WebViews (Huawei/HarmonyOS, WeChat, QQ, Safari, Android, etc.) — leave desktop untouched
   const USER_AGENT = navigator.userAgent || "";
-  const IS_IOS_DEVICE = /iPhone|iPad|iPod/i.test(USER_AGENT);
+  const IS_IOS_DEVICE =
+    /iPhone|iPad|iPod/i.test(USER_AGENT) ||
+    (/Macintosh/i.test(USER_AGENT) && navigator.maxTouchPoints > 1);
   const IS_MOBILE_DEVICE =
-    IS_IOS_DEVICE || /Android|Mobile|HarmonyOS|OpenHarmony/i.test(USER_AGENT);
+    IS_IOS_DEVICE ||
+    /Android|Mobile|HarmonyOS|OpenHarmony|HMOS|HuaweiBrowser|ArkWeb|MiuiBrowser|HeyTapBrowser|VivoBrowser|UCBrowser|Quark|MQQBrowser/i.test(
+      USER_AGENT
+    );
   const IS_WECHAT_MOBILE = IS_MOBILE_DEVICE && /MicroMessenger|wxwork/i.test(USER_AGENT);
   const IS_IOS_WEBVIEW =
     IS_IOS_DEVICE &&
@@ -48,9 +53,13 @@
     );
   const IS_MOBILE_IN_APP =
     IS_WECHAT_MOBILE || IS_IOS_WEBVIEW || IS_ANDROID_WEBVIEW || IS_KNOWN_MOBILE_IN_APP;
+  const IS_MOBILE_COMPAT = IS_MOBILE_DEVICE || IS_MOBILE_IN_APP;
 
-  if (IS_MOBILE_IN_APP && document.documentElement) {
-    document.documentElement.classList.add("p3r-mobile-in-app");
+  if (IS_MOBILE_COMPAT && document.documentElement) {
+    document.documentElement.classList.add("p3r-mobile-compat");
+    if (IS_MOBILE_IN_APP) {
+      document.documentElement.classList.add("p3r-mobile-in-app");
+    }
   }
 
   const VIDEO_TIERS = {
@@ -100,7 +109,7 @@
     const containerH = movieContainer.clientHeight;
     const ratio = 16 / 9;
 
-    const mediaEls = IS_MOBILE_IN_APP ? [movie1, movie2, posterEl] : [movie1, movie2];
+    const mediaEls = IS_MOBILE_COMPAT ? [movie1, movie2, posterEl] : [movie1, movie2];
     mediaEls.forEach((media) => {
       if (!media) return;
       if (containerW / ratio < containerH) {
@@ -432,14 +441,14 @@
         }
         if (hasEnteredLoop) {
           if (movie2 && movie2.paused) {
-            if (IS_MOBILE_IN_APP) {
+            if (IS_MOBILE_COMPAT) {
               playWithGestureFallback(movie2);
             } else {
               safePlay(movie2);
             }
           }
         } else if (movie1 && movie1.paused && !movie1.ended) {
-          if (IS_MOBILE_IN_APP) {
+          if (IS_MOBILE_COMPAT) {
             playWithGestureFallback(movie1);
           } else {
             safePlay(movie1);
@@ -548,7 +557,7 @@
           clearPendingGestureFallback();
           return;
         }
-        if (IS_MOBILE_IN_APP) {
+        if (IS_MOBILE_COMPAT) {
           safePlay(target).then((ok) => {
             if (ok) clearPendingGestureFallback();
           });
@@ -558,7 +567,7 @@
         }
       }
 
-      if (IS_MOBILE_IN_APP) {
+      if (IS_MOBILE_COMPAT) {
         window.addEventListener("pointerdown", resumeOnGesture, { passive: true });
         window.addEventListener("touchstart", resumeOnGesture, { passive: true });
         window.addEventListener("click", resumeOnGesture, { passive: true });
@@ -571,7 +580,7 @@
       removePendingGestureFallback = () => {
         window.removeEventListener("pointerdown", resumeOnGesture);
         window.removeEventListener("keydown", resumeOnGesture);
-        if (IS_MOBILE_IN_APP) {
+        if (IS_MOBILE_COMPAT) {
           window.removeEventListener("touchstart", resumeOnGesture);
           window.removeEventListener("click", resumeOnGesture);
         }
@@ -612,7 +621,7 @@
       return { tierId: requested, locked: true };
     }
 
-    if (IS_MOBILE_IN_APP) {
+    if (IS_MOBILE_COMPAT) {
       const viewW = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
       return { tierId: viewW > 750 ? "1080p" : "720p", locked: false };
     }
@@ -943,8 +952,8 @@
     })().catch(() => {});
 
     try {
-      if (IS_MOBILE_IN_APP) {
-        await Promise.race([loadTask, wait(MOBILE_IN_APP_FONT_TIMEOUT_MS)]);
+      if (IS_MOBILE_COMPAT) {
+        await Promise.race([loadTask, wait(MOBILE_FONT_TIMEOUT_MS)]);
       } else {
         await loadTask;
       }
@@ -995,7 +1004,7 @@
         }
         const timer = window.setTimeout(
           () => done(false),
-          IS_MOBILE_IN_APP ? 4000 : 15000
+          IS_MOBILE_COMPAT ? 4000 : 15000
         );
         particleEl.addEventListener("load", onLoad, { once: true });
         particleEl.addEventListener("error", onError, { once: true });
@@ -1019,7 +1028,7 @@
       }
 
       attempt += 1;
-      if (IS_MOBILE_IN_APP && attempt > MOBILE_IN_APP_IMAGE_MAX_RETRIES) {
+      if (IS_MOBILE_COMPAT && attempt > MOBILE_IMAGE_MAX_RETRIES) {
         state.imageDone = true;
         return;
       }
@@ -1028,18 +1037,40 @@
     }
   }
 
-  function configureMobileInAppVideo(videoEl, enableAutoplay) {
+  function configureMobileVideo(videoEl, enableAutoplay) {
     if (!videoEl) return;
+    videoEl.controls = false;
     videoEl.muted = true;
     videoEl.defaultMuted = true;
     videoEl.playsInline = true;
+    videoEl.disablePictureInPicture = true;
+    videoEl.disableRemotePlayback = true;
+    videoEl.removeAttribute("controls");
     videoEl.setAttribute("muted", "");
     videoEl.setAttribute("playsinline", "");
     videoEl.setAttribute("webkit-playsinline", "true");
     videoEl.setAttribute("x5-playsinline", "true");
+    videoEl.setAttribute("disablepictureinpicture", "");
+    videoEl.setAttribute("disableremoteplayback", "");
+    videoEl.setAttribute("controlslist", "nodownload nofullscreen noremoteplayback");
     if (enableAutoplay) {
       videoEl.autoplay = true;
       videoEl.setAttribute("autoplay", "");
+    } else {
+      videoEl.autoplay = false;
+      videoEl.removeAttribute("autoplay");
+    }
+    if (!videoEl.dataset.p3rFsGuarded) {
+      videoEl.dataset.p3rFsGuarded = "1";
+      videoEl.addEventListener("webkitbeginfullscreen", () => {
+        try {
+          if (typeof videoEl.webkitExitFullscreen === "function") {
+            videoEl.webkitExitFullscreen();
+          }
+        } catch (_) {
+          // Ignore exit errors
+        }
+      });
     }
   }
 
@@ -1049,15 +1080,26 @@
     posterEl.classList.add("is-hidden");
   }
 
+  function hasDecodedVideoFrame(videoEl) {
+    return (
+      Boolean(videoEl) &&
+      !videoEl.paused &&
+      videoEl.readyState >= 2 &&
+      videoEl.videoWidth > 0 &&
+      videoEl.videoHeight > 0 &&
+      videoEl.currentTime > 0.04
+    );
+  }
+
   function bindMobilePosterDismiss(videoEl) {
-    if (!IS_MOBILE_IN_APP || !videoEl || !posterEl) return;
+    if (!IS_MOBILE_COMPAT || !videoEl || !posterEl) return;
     function onFrame() {
       if (hasMobileVideoRenderedFrame) {
         videoEl.removeEventListener("timeupdate", onFrame);
         videoEl.removeEventListener("playing", onPlaying);
         return;
       }
-      if (!videoEl.paused && videoEl.readyState >= 2 && videoEl.currentTime > 0.04) {
+      if (hasDecodedVideoFrame(videoEl)) {
         hideMobilePoster();
         videoEl.removeEventListener("timeupdate", onFrame);
         videoEl.removeEventListener("playing", onPlaying);
@@ -1067,7 +1109,7 @@
       if (videoEl === movie1) {
         ensureMobileLoopVideoLoaded();
       }
-      if (videoEl.readyState >= 2 && videoEl.currentTime > 0.04) {
+      if (hasDecodedVideoFrame(videoEl)) {
         hideMobilePoster();
         videoEl.removeEventListener("timeupdate", onFrame);
         videoEl.removeEventListener("playing", onPlaying);
@@ -1078,10 +1120,10 @@
   }
 
   function ensureMobileLoopVideoLoaded() {
-    if (!IS_MOBILE_IN_APP || hasMobileLoopLoaded || !movie2) return;
+    if (!IS_MOBILE_COMPAT || hasMobileLoopLoaded || !movie2) return;
     hasMobileLoopLoaded = true;
     const tier = VIDEO_TIERS[mobileInAppTierId] || VIDEO_TIERS["720p"];
-    configureMobileInAppVideo(movie2, false);
+    configureMobileVideo(movie2, false);
     movie2.loop = true;
     movie2.preload = "auto";
     movie2.src = tier.loopSrc;
@@ -1094,7 +1136,7 @@
   }
 
   function loadMobilePosterFallback(timeoutMs) {
-    if (!IS_MOBILE_IN_APP || !posterEl) return Promise.resolve();
+    if (!IS_MOBILE_COMPAT || !posterEl) return Promise.resolve();
     const posterSrc = posterEl.dataset && posterEl.dataset.src;
     if (!posterSrc) return Promise.resolve();
 
@@ -1201,7 +1243,7 @@
         finish(videoEl.readyState >= 2);
       }, timeoutMs);
 
-      configureMobileInAppVideo(videoEl, true);
+      configureMobileVideo(videoEl, IS_MOBILE_IN_APP);
       videoEl.preload = "auto";
       videoEl.src = src;
       bindMobilePosterDismiss(videoEl);
@@ -1215,7 +1257,7 @@
     });
   }
 
-  async function loadVideosForMobileInApp(state, tierId) {
+  async function loadVideosForMobile(state, tierId) {
     mobileInAppTierId = VIDEO_TIERS[tierId] ? tierId : "720p";
     const tier = VIDEO_TIERS[mobileInAppTierId];
     state.introReceived = 0;
@@ -1224,8 +1266,8 @@
     state.loopTotal = 0;
     state.setStatus("Preparing Scene");
 
-    // Load a lightweight static WebP poster alongside direct intro video probing so Android/iOS WeChat
-    // never reveals an empty blue screen if autoplay or video decoding is deferred until user gesture.
+    // Load a lightweight static WebP poster alongside direct intro video probing so mobile browsers
+    // (Huawei, WeChat, Android, iOS) never hit blob: SurfaceView black screens or blank backgrounds.
     await Promise.all([
       loadMobilePosterFallback(2500),
       probeDirectVideoForMobileInApp(
@@ -1234,7 +1276,7 @@
         (ratio) => {
           state.introReceived = Math.round(tier.introBytes * ratio);
         },
-        MOBILE_IN_APP_VIDEO_PROBE_MS
+        MOBILE_VIDEO_PROBE_MS
       ),
     ]);
 
@@ -1272,8 +1314,8 @@
       return;
     }
 
-    if (IS_MOBILE_IN_APP) {
-      await loadVideosForMobileInApp(state, tierId);
+    if (IS_MOBILE_COMPAT) {
+      await loadVideosForMobile(state, tierId);
       return;
     }
 
@@ -1549,7 +1591,7 @@
       // Ignore if metadata is not yet seekable
     }
 
-    if (IS_MOBILE_IN_APP) {
+    if (IS_MOBILE_COMPAT) {
       ensureMobileLoopVideoLoaded();
       const hideIntro = () => {
         if (movie1) {
@@ -1596,14 +1638,14 @@
       }
     });
     movie1.addEventListener("error", () => {
-      if (IS_MOBILE_IN_APP && !isOpeningFinished) return;
+      if (IS_MOBILE_COMPAT && !isOpeningFinished) return;
       startIdleWallpaperLoop();
     });
 
     // Defensive fallback in case native loop ever emits ended
     movie2.addEventListener("ended", () => {
       movie2.currentTime = 0;
-      if (IS_MOBILE_IN_APP) {
+      if (IS_MOBILE_COMPAT) {
         playWithGestureFallback(movie2);
       } else {
         safePlay(movie2);
@@ -1615,14 +1657,14 @@
       if (!document.hidden && isOpeningFinished) {
         if (hasEnteredLoop) {
           if (movie2.paused) {
-            if (IS_MOBILE_IN_APP) {
+            if (IS_MOBILE_COMPAT) {
               playWithGestureFallback(movie2);
             } else {
               safePlay(movie2);
             }
           }
         } else if (movie1 && movie1.paused && !movie1.ended) {
-          if (IS_MOBILE_IN_APP) {
+          if (IS_MOBILE_COMPAT) {
             playWithGestureFallback(movie1);
           } else {
             safePlay(movie1);
@@ -1630,6 +1672,26 @@
         }
       }
     });
+
+    // Guard against mobile browsers (e.g. Huawei Browser video assistant) forcibly hijacking background videos into fullscreen
+    if (IS_MOBILE_COMPAT) {
+      function exitHijackedFullscreen() {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl !== movie1 && fsEl !== movie2) return;
+        try {
+          if (typeof document.exitFullscreen === "function") {
+            const p = document.exitFullscreen();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } else if (typeof document.webkitExitFullscreen === "function") {
+            document.webkitExitFullscreen();
+          }
+        } catch (_) {
+          // Ignore exit errors
+        }
+      }
+      document.addEventListener("fullscreenchange", exitHijackedFullscreen);
+      document.addEventListener("webkitfullscreenchange", exitHijackedFullscreen);
+    }
 
     // Release in-memory Blob URLs when page is genuinely unloaded (preserve across bfcache)
     window.addEventListener("pagehide", (event) => {
@@ -1686,7 +1748,7 @@
       loadingEl.classList.add("is-fading");
     }
     isOpeningFinished = true;
-    if (IS_MOBILE_IN_APP) {
+    if (IS_MOBILE_COMPAT) {
       if (hasEnteredLoop) {
         if (movie2 && movie2.paused) {
           playWithGestureFallback(movie2);

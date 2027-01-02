@@ -415,9 +415,15 @@ body {
   background: transparent;
 }
 
-/* Android WebView / WeChat XWEB GPU fix: CSS filter on <video> can render frames transparent */
-html.p3r-mobile-in-app .fv .fv-movie video {
+/* Mobile browser / Huawei / Android WebView GPU fix:
+   - Remove CSS filter on <video> (breaks hardware video texture compositing on Kirin/Mali/XWEB)
+   - Keep <video> inside standard HTML GPU compositing layer instead of native SurfaceView overlays */
+html.p3r-mobile-compat .fv .fv-movie video {
   filter: none;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .fv .fv-movie #pc-fv-movie1 {
@@ -431,7 +437,7 @@ html.p3r-mobile-in-app .fv .fv-movie video {
   opacity: 1;
 }
 
-/* Mobile in-app static frame fallback (hidden & never loaded on desktop) */
+/* Mobile static frame fallback (hidden & never loaded on desktop) */
 .fv .fv-movie .fv-poster {
   display: none;
   position: absolute;
@@ -446,11 +452,11 @@ html.p3r-mobile-in-app .fv .fv-movie video {
   transition: opacity 260ms ease;
 }
 
-html.p3r-mobile-in-app .fv .fv-movie .fv-poster.is-ready {
+html.p3r-mobile-compat .fv .fv-movie .fv-poster.is-ready {
   display: block;
 }
 
-html.p3r-mobile-in-app .fv .fv-movie .fv-poster.is-hidden {
+html.p3r-mobile-compat .fv .fv-movie .fv-poster.is-hidden {
   opacity: 0;
 }
 
@@ -476,6 +482,11 @@ html.p3r-mobile-in-app .fv .fv-movie .fv-poster.is-hidden {
   pointer-events: none;
   z-index: 3;
   mix-blend-mode: screen;
+}
+
+/* Avoid blend-mode GPU readback black-screen glitches over hardware video on mobile browsers */
+html.p3r-mobile-compat .fv .fv-overlay {
+  mix-blend-mode: normal;
 }
 
 .fv .fv-overlay .particle {
